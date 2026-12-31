@@ -1,7 +1,7 @@
 import { glyph } from "./glyphs";
 import { chargeMeter, particleBudget, launchInterval, full } from "./rules";
 import { post } from "./post";
-import { serpent } from "./story";
+import { serpent, bite } from "./story";
 import { town, texture, haze } from "./town";
 import { morph } from "./morph";
 import "./style.css";
@@ -15,9 +15,10 @@ const renderer = new T.WebGLRenderer({ canvas }),
   scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.1, 550);
 const paint = post(renderer, scene, camera);
-const [lightTown, soundsReady] = await Promise.all([
+const [lightTown, soundsReady, dragon] = await Promise.all([
     town(scene),
     audio.preload().catch(() => false),
+    serpent(scene),
   ]),
   smoke = haze(scene);
 if (!soundsReady) $("soundStatus").hidden = false;
@@ -98,11 +99,11 @@ let now = 0,
   held = null,
   orbit = false,
   yaw = 0;
-let finish = 0,
+let eclipseSpeed = 1,
+  finish = 0,
   eclipse = -1,
   escape = -1;
-const dragon = serpent(scene),
-  story = $("story");
+const story = $("story");
 const shots = [],
   pointers = new Map();
 const reduced = $("reduce");
@@ -236,7 +237,7 @@ function fire(x, y, q) {
   const margin = Math.min(0.32, 0.24 / camera.aspect);
   const pos =
     k === 7
-      ? point(0.5, 0.32)
+      ? point(0.5, 0.36)
       : point(
           margin + T.MathUtils.clamp(x, 0, 1) * (1 - 2 * margin),
           0.267 + 0.215 * T.MathUtils.clamp(y, 0, 1) - 0.052 * q,
@@ -279,6 +280,7 @@ function fire(x, y, q) {
     finish = now + 3.6;
     $("hud").hidden = true;
   } else if (points === full) {
+    eclipseSpeed = reduced.checked ? 2 : 1;
     eclipse = now + 2.35;
     mode = "eclipse";
     $("bar").parentElement.hidden = true;
@@ -464,8 +466,13 @@ function frame(ms) {
   }
   kick *= Math.exp(-dt * 6);
   if (started) audio.score();
+  const free = escape < 0 ? -1 : now - escape;
+  const swallowed = eclipse < 0 ? -1 : (now - eclipse) * eclipseSpeed;
+  const center =
+    T.MathUtils.smoothstep(swallowed, 0, 4.6) *
+    (1 - T.MathUtils.smoothstep(free, 0.55, 2.45));
   if (mode === "eclipse" && now >= eclipse) $("hud").hidden = true;
-  if (mode === "eclipse" && now >= eclipse + 3.1) {
+  if (mode === "eclipse" && swallowed >= bite + 1) {
     $("orbit").hidden = true;
     $("bar").parentElement.hidden = false;
     mode = "play";
@@ -473,7 +480,7 @@ function frame(ms) {
     next = now + (auto ? 1.4 : 0);
   }
   let message = "";
-  if (mode === "eclipse" && now > eclipse)
+  if (mode === "eclipse" && swallowed > bite + 0.25)
     message = "The serpent has swallowed the moon!";
   if (auto && mode === "play" && points === full)
     message = "Crown · Free the moon";
@@ -484,12 +491,15 @@ function frame(ms) {
   const narrow = T.MathUtils.smoothstep(1 - camera.aspect, 0, 0.5);
   const drift = reduced.checked ? 0 : 0.053 * Math.sin(now * 0.19);
   const angle = yaw + drift;
-  camera.rotation.x = 0.326;
+  const push = reduced.checked ? 0 : center;
+  camera.rotation.x = 0.326 + 0.112 * push;
+  scene.backgroundIntensity = 1 - 0.62 * center;
+
   camera.rotation.y = angle;
   camera.position.set(
     18 * Math.sin(angle) - narrow * 1.3,
     2.88 + narrow * 0.86,
-    20 + narrow * 10 + 18 * (Math.cos(angle) - 1),
+    20 - 3.5 * push + narrow * 10 + 18 * (Math.cos(angle) - 1),
   );
   if (mode === "rescue" && now >= finish) {
     mode = "name";
@@ -566,20 +576,18 @@ function frame(ms) {
     }
   }
   weave();
-  const swallowed = eclipse < 0 ? -1 : now - eclipse,
-    free = escape < 0 ? -1 : now - escape;
-  const center =
-    Math.min(1, Math.max(0, swallowed / 1.8)) *
-    Math.max(0, 1 - Math.max(0, free - 1) * 0.55);
   const mx = 0.5,
-    my = 0.23 + 0.09 * center;
+    my = 0.23 + 0.13 * center;
   moon.position.copy(point(mx, my, 183));
-  moon.visible = swallowed < 2.32 || free > 0.22;
-  const scale = Math.min(1, Math.max(0.02, (2.48 - swallowed) * 4), 1);
-  moon.scale.setScalar(69 * (free > 0 ? Math.min(1, free * 3) : scale));
-  dragon(swallowed, free, camera, point(mx, my, 108));
-  smoke.update(now, reduced.checked);
-  lightTown(shots, now, reduced.checked, quality);
+  moon.visible = swallowed < bite + 0.32 || free > 0.18;
+  const size =
+    free >= 0
+      ? T.MathUtils.smoothstep(free, 0.18, 0.54)
+      : 1 - T.MathUtils.smoothstep(swallowed, bite - 0.19, bite + 0.32);
+  moon.scale.setScalar((69 + 9 * center) * size);
+  dragon(swallowed, free, camera, point(mx, my, 108), reduced.checked);
+  smoke.update(now, reduced.checked, center, point(mx, my, 88), swallowed);
+  lightTown(shots, now, reduced.checked, quality, center);
   if (!reduced.checked) camera.rotation.z = kick * 0.006 * Math.sin(62 * now);
   else camera.rotation.z = 0;
   paint(now, quality, kick, reduced.checked);

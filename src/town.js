@@ -202,8 +202,11 @@ export async function town(scene) {
     });
     scene.add(mesh);
   });
+  const moonTint = new T.Color(0xa5d5ff);
   const road = pavement(scene);
-  return (shots, time, reduce, quality) => {
+  return (shots, time, reduce, quality, eclipse) => {
+    key.intensity = 2.4 - 1.56 * eclipse;
+    key.color.set(0xffdcaf).lerp(moonTint, eclipse);
     const width = [320, 512, 768][quality];
     road.getRenderTarget().setSize(width, (width * 9) / 16);
     lights.forEach((l) => (l.intensity = 0));
@@ -219,7 +222,7 @@ export async function town(scene) {
       l.color.set(
         s.mesh.material.uniforms.kind.value === -2 ? 0xff3761 : s.color,
       );
-      l.intensity = 2400 * f;
+      l.intensity = (2400 + 3600 * eclipse) * f;
     }
   };
 }
@@ -254,6 +257,19 @@ export function haze(scene) {
     scene.add(sprite);
     return { sprite, origin: new T.Vector3(), birth: -20 };
   });
+  const mist = Array.from({ length: 6 }, (_, i) => {
+    const cloud = new T.Sprite(
+      new T.SpriteMaterial({
+        map,
+        fog: false,
+        depthWrite: false,
+        color: i % 2 ? 0x495786 : 0x1a2141,
+      }),
+    );
+    cloud.scale.set(59 + 5 * i, 13 + 3 * i, 1);
+    scene.add(cloud);
+    return cloud;
+  });
   let i = 0;
   return {
     emit(position, color, time) {
@@ -262,7 +278,20 @@ export function haze(scene) {
       cloud.birth = time;
       cloud.sprite.material.color.set(color).lerp(new T.Color(0xaaaadc), 0.55);
     },
-    update(now, reduce) {
+    update(now, reduce, eclipse, center, t) {
+      mist.forEach((cloud, i) => {
+        cloud.visible = !reduce && eclipse > 0;
+        if (!cloud.visible) return;
+        const side = i % 2 ? 1 : -1;
+        const part = T.MathUtils.smoothstep(t, 1.3, 4.8);
+        cloud.position.copy(center);
+        cloud.position.x +=
+          side * (i * 5 + part * 27 + 4 * Math.sin(0.26 * t + i));
+        cloud.position.y += (i - 2.5) * 3 + 2 * Math.cos(0.42 * t + i);
+        cloud.material.opacity =
+          (0.69 - 0.33 * part) * Math.min(1, eclipse * 4);
+        cloud.material.rotation = 0.08 * side;
+      });
       for (const { sprite, origin, birth } of clouds) {
         const t = now - birth;
         sprite.visible = t < 8 && !reduce;
@@ -272,7 +301,7 @@ export function haze(scene) {
         sprite.position.y += t * 0.68;
         sprite.scale.set(9 + 6 * t, 8 + 3 * t, 1);
         sprite.material.rotation = 0.3 * t;
-        sprite.material.opacity = 0.17 * (1 - Math.exp(-t * 2)) * (1 - t / 8);
+        sprite.material.opacity = 0.24 * (1 - Math.exp(-t * 2)) * (1 - t / 8);
       }
     },
   };

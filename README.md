@@ -10,7 +10,7 @@ It’s midnight in the Philippines. Make enough noise to bring the moon serpent 
 
 ## Play
 
-- The plaza is playable immediately. Press the sky to begin, or select the play icon for a hands-free show of about 37 seconds. Select it again to take control. Sound starts with a gesture. Music is optional and starts at zero.
+- The plaza is playable immediately. Press the sky to begin, or select the play icon for a hands-free show of about 41 seconds. Select it again to take control. Sound starts with a gesture. Music is optional and starts at zero.
 - Aim in the scene. Hold for up to one second to increase altitude and size. Release to launch. Allow 0.58 seconds between launches.
 - Pick shells in the bottom bar or press 1–8. Each full point sends a spark to one of eight markers around the moon. Changing shells adds one point. Consecutive repeats add 0.65 points. At eight points, watch the eclipse. The Crown selects automatically. Fire once more to save the moon.
 - Right-drag or slide two fingers horizontally for a small orbit along the street. The camera stays within the plaza.
@@ -35,16 +35,18 @@ Visit the printed loopback URL. For the production version run `npm run build` a
 
 ## Rebuilding the Blender assets
 
-The game ships with a compressed model library. Playing or building the site does not require Blender. To regenerate the assets, use Blender 5.2 in a fresh background process and supply an output path without an extension. The editable .blend arranges the pieces side by side. The web export keeps each piece at its own origin for instancing in Three.js.
+The game ships with a compressed model library. Playing or building the site does not require Blender. To regenerate the assets, use Blender 5.2 in a fresh background process and supply an output path without an extension. The editable plaza .blend arranges the pieces side by side. The web export keeps each piece at its own origin for instancing in Three.js.
 
 ```sh
 mkdir -p build-art
 blender --background --factory-startup --python-exit-code 1 --python art/plaza.py -- build-art/plaza
 npx --yes @gltf-transform/cli@4.5.1 meshopt build-art/plaza.glb public/plaza.glb
+blender --background --factory-startup --python-exit-code 1 --python art/dragon.py -- build-art/dragon
+npx --yes @gltf-transform/cli@4.5.1 meshopt build-art/dragon.glb public/dragon.glb --level medium
 npm test
 ```
 
-The materials rely on baked vertex colors. Keep the mesh names and color attributes when re-exporting. The Jeepney firework samples the same mesh edges as the vehicle on the street.
+The dragon uses a 27-bone Blender armature. The game animates the spine, mane, beard, whiskers, skull and jaw in src/story.js. Preserve the bone and material names. The materials rely on baked vertex colors. Keep the mesh names and color attributes when re-exporting. The Jeepney firework samples the same mesh edges as the vehicle on the street.
 
 ## Implementation and checks
 

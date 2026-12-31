@@ -45,3 +45,33 @@ for (let quality = 0; quality < 3; quality++) {
     }
   }
 }
+
+// The cinematic binds these joints and the luminous eyes by name.
+const dragonBytes = await readFile(
+  new URL("./public/dragon.glb", import.meta.url),
+);
+const { scene: dragon } = await new GLTFLoader()
+  .setMeshoptDecoder(MeshoptDecoder)
+  .parseAsync(
+    dragonBytes.buffer.slice(
+      dragonBytes.byteOffset,
+      dragonBytes.byteOffset + dragonBytes.byteLength,
+    ),
+    "",
+  );
+for (const joint of [
+  "Skull",
+  "Jaw",
+  "Frill",
+  "Beard",
+  "Silk",
+  ...Array.from({ length: 22 }, (_, i) => "Vertebra" + i),
+])
+  assert(dragon.getObjectByName(joint)?.isBone, joint);
+let iris = false;
+dragon.traverse((mesh) => {
+  if (!mesh.isSkinnedMesh) return;
+  assert(mesh.geometry.hasAttribute("color"));
+  iris ||= mesh.material.name === "Iris";
+});
+assert(iris);

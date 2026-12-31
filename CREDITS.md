@@ -2,6 +2,7 @@
 
 Happy New Year is an original browser game made for Joshua Co with Codex. The story draws on the Philippine legend of a serpent that swallows the moon.
 
+- The rigged moon dragon was generated with [art/dragon.py](art/dragon.py) in Blender. The browser animates its skeleton from [public/dragon.glb](public/dragon.glb).
 - Original Blender models of the jeepney, traditional stone and timber house, star lantern, bell tower and potted plants were built with [art/plaza.py](art/plaza.py) in [Blender 5.2.2](https://www.blender.org/) (GPL, authoring tool). The compressed mesh library is [public/plaza.glb](public/plaza.glb). The sky, firework motion, vegetation, interface and materials use original code. No third-party models, photographs or AI image assets are included.
 - [glTF Transform CLI](https://gltf-transform.dev/) 4.5.1 (MIT, build tool) compresses the WebGL models. [Meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine (MIT) decodes the geometry via the Three.js addon. [Notice](public/licenses/Meshoptimizer.txt).
 - The preview shows the playable WebGL scene. The optional plucked-string music is an original Web Audio composition in src/sound.js.
