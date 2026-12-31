@@ -19,6 +19,49 @@ export const colors = [
 ];
 const gold = 0xffb441,
   cream = 0xfff5c6;
+// Sparks follow the actual Blender model, including the wheels, grille and roof rack.
+let rails = [],
+  length = 0;
+export function traceJeep(model) {
+  rails = [];
+  length = 0;
+  for (const mesh of model.children) {
+    if (!mesh.name.startsWith("Jeep_")) continue;
+    const edges = new T.EdgesGeometry(mesh.geometry, 32);
+    const attr = edges.getAttribute("position");
+    const vertex = (i) =>
+      new T.Vector3().fromBufferAttribute(attr, i).applyMatrix4(mesh.matrix);
+    for (let i = 0; i < attr.count; i += 2) {
+      const a = vertex(i),
+        b = vertex(i + 1);
+      if (Math.max(a.x, b.x) < -0.15) continue;
+      const d = a.distanceTo(b);
+      if (d < 0.054) continue;
+      const color =
+        mesh.name === "Jeep_Lamp" || mesh.name === "Jeep_Rubber" || a.y < 0.5
+          ? gold
+          : mesh.name === "Jeep_Enamel"
+            ? 0x159cff
+            : 0xc7f5ff;
+      length += d;
+      rails.push({ a, b, color, end: length });
+    }
+    edges.dispose();
+  }
+}
+function jeepSpark(t) {
+  const distance = t * length;
+  let lo = 0,
+    hi = rails.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (rails[mid].end < distance) lo = mid + 1;
+    else hi = mid;
+  }
+  const { a, b, color, end } = rails[lo];
+  const p = b.clone().lerp(a, (end - distance) / a.distanceTo(b));
+  return [p.z * 0.32, (p.y - 1.27) * 0.32, p.x * 0.32, color, 0];
+}
 function sample(k, i) {
   const t = R(),
     a = t * tau,
@@ -54,34 +97,15 @@ function sample(k, i) {
     ];
   }
   if (k === 3) {
-    const wheel = i % 5 === 0;
-    if (wheel)
-      return [s * 0.55 + 0.145 * C(a), -0.24 + 0.145 * S(a), 0.14, gold, 0];
-    const lines = [
-      [-0.94, -0.22, 0.91, -0.22],
-      [0.91, -0.22, 0.91, 0.03],
-      [0.91, 0.03, 0.57, 0.09],
-      [0.57, 0.09, 0.43, 0.35],
-      [-0.98, 0.35, 0.49, 0.35],
-      [-0.94, 0.35, -0.94, -0.22],
-      [-0.94, 0.06, 0.56, 0.06],
-      [-0.94, -0.09, 0.87, -0.09],
-      [-0.95, 0.43, 0.42, 0.43],
-      ...Array.from({ length: 6 }, (_, j) => [
-        j * 0.23 - 0.8,
-        0.07,
-        j * 0.23 - 0.8,
-        0.34,
-      ]),
-    ];
-    const [x, y, u, v] = lines[Math.floor(R() * lines.length)];
-    return [
-      x + (u - x) * t,
-      y + (v - y) * t,
-      0.08,
-      i % 3 ? 0xd7faff : 0x3ecaff,
-      0,
-    ];
+    if (i % 8 === 0)
+      return [
+        (0.045 + (i % 16 ? -1.85 : 1.94)) * 0.32 + 0.13 * C(a),
+        -0.25 + 0.13 * S(a),
+        0.428,
+        gold,
+        0,
+      ];
+    return jeepSpark(t);
   }
   if (k === 4) {
     const h = R(),
@@ -238,9 +262,15 @@ export function shell(k, count, size) {
  if(data.z>0.)p.x+=.095*sin(10.*p.y+6.*t);
  p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
  }
- if(kind==2.){p.xy*=.45+.55*smoothstep(0.,.85,t);p.y-=.15*t;p.z+=.16*sin(t*3.+p.x);}
- if(kind==3.){amp*=smoothstep(0.,.09,t-.38*(p.x+1.));p.x+=.46*(t-1.3);p.y+=.035*sin(t*11.);}
- if(kind==4.){if(data.z>0.)p.y+=abs(p.x)*.35*sin(t*6.);p.y+=.1*t;}
+ if(kind==2.){p.xy*=.45+.55*smoothstep(0.,.85,t);p.y-=.15*t;p.z+=.16*sin(t*3.+p.x);float spin=t*.57;p.xy=mat2(cos(spin),sin(spin),-sin(spin),cos(spin))*p.xy;}
+ if(kind==3.){
+   amp*=smoothstep(0.,.09,t-.32*(p.x+1.))*.74;
+   float angle=.09+.59*smoothstep(.38,2.45,t);
+   p.xz=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p.xz;
+   p.x+=.51*(t-1.34);p.y+=.023*sin(t*11.);
+ }
+ if(kind==4.){if(data.z>0.)p.y+=abs(p.x)*.35*sin(t*6.);p.y+=.1*t;p.z+=.15*t;
+   float bank=.22*sin(t*3.);p.xy=mat2(cos(bank),sin(bank),-sin(bank),cos(bank))*p.xy;}
  if(kind==5.){amp*=smoothstep(0.,.1,t-.38*(p.x+1.));p.y+=sin(t*5.+p.x*6.)*.05;}
  if(kind==6.){if(data.z>0.){float v=fract(a+t*.73);p.x*=v;p.y=.17+2.55*v-2.2*v*v;}else p.y+=.04*sin(17.*t+a*6.);}
  if(kind==7.){float b1=t*.53;p.xz=mat2(cos(b1),sin(b1),-sin(b1),cos(b1))*p.xz;p.y+=.16*p.z;if(data.z>1.){p.y=-.41-1.3*fract(a+.6*t);amp*=smoothstep(.55,1.6,t);}}

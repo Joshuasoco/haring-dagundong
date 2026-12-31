@@ -33,9 +33,22 @@ Visit the printed loopback URL. For the production version run `npm run build` a
 2. Under Settings → Pages choose GitHub Actions as the source. A push to main builds and publishes dist. Check the Pages run for the URL.
 3. If deploying a fork, update the absolute social metadata in index.html to the fork’s URL. Verify the game and preview.jpg in a clean browser session.
 
+## Rebuilding the Blender assets
+
+The game ships with a compressed model library. Playing or building the site does not require Blender. To regenerate the assets, use Blender 5.2 in a fresh background process and supply an output path without an extension. The editable .blend arranges the pieces side by side. The web export keeps each piece at its own origin for instancing in Three.js.
+
+```sh
+mkdir -p build-art
+blender --background --factory-startup --python-exit-code 1 --python art/plaza.py -- build-art/plaza
+npx --yes @gltf-transform/cli@4.5.1 meshopt build-art/plaza.glb public/plaza.glb
+npm test
+```
+
+The materials rely on baked vertex colors. Keep the mesh names and color attributes when re-exporting. The Jeepney firework samples the same mesh edges as the vehicle on the street.
+
 ## Implementation and checks
 
-Three.js WebGL2, custom GLSL and the Web Audio API run entirely in the browser. No runtime CDN or account is required. The three particle budgets are 20,000, 60,000 and 150,000, apportioned over seven concurrent bursts. Auto steps down when a three-second average falls below 49 desktop or 28 touch frames per second. Four pooled flash lights plus a fuse light and a directional key light illuminate the town. Wet cobbles approximate reflections using the viewing direction and active shell color. High adds multisampling, depth blur on the close-up and heat shimmer.
+Three.js WebGL2, custom GLSL and the Web Audio API run entirely in the browser. No runtime CDN or account is required. The three particle budgets are 20,000, 60,000 and 150,000, apportioned over seven concurrent bursts. Auto steps down when a three-second average falls below 49 desktop or 28 touch frames per second. Four pooled flash lights plus a fuse light and a directional key light illuminate the town. Wet cobbles use a second, reflected camera pass with spatially varying roughness and water ripples. The camera travels farther back on portrait devices so the jeepney stays in frame. High adds multisampling, depth blur on the close-up and heat shimmer.
 
 The test command checks meter rules, cadence and finite particle attributes across presets. To check rendering, play the whole sequence, switch shells, rotate the device, try reduced effects and inspect the browser console. A physical mid-range phone is needed to confirm sustained mobile performance. The score uses synthesized doubled plucked strings and the crowd uses layered synthetic tones.
 

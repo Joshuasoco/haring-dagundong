@@ -5,7 +5,25 @@ import {
   launchInterval,
   particleBudget,
 } from "./src/rules.js";
-import { shell, names } from "./src/fire.js";
+import { shell, names, traceJeep } from "./src/fire.js";
+import { readFile } from "node:fs/promises";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
+const glb = await readFile(new URL("./public/plaza.glb", import.meta.url));
+const { scene } = await new GLTFLoader()
+  .setMeshoptDecoder(MeshoptDecoder)
+  .parseAsync(
+    glb.buffer.slice(glb.byteOffset, glb.byteOffset + glb.byteLength),
+    "",
+  );
+for (const part of scene.children) {
+  const color = part.geometry.getAttribute("color");
+  assert(
+    color && color.getY(0) < 0.999,
+    part.name + " needs its baked vertex colors",
+  );
+}
+traceJeep(scene);
 let varied = 0,
   repeated = 0;
 for (let i = 0; i < 8; i++) {

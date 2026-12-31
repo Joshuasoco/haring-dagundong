@@ -6,3 +6,6 @@ A Filipino New Year's Eve fireworks game for desktop and touch. Save the moon in
 4. Time countdown, camera pullback, eclipse, music and rescue.
 5. Check quality tiers, motion reduction, HUD, controls, fallback, load size, and public clean-session playback.
 Track desktop frame cadence separately from phone emulation. Physical phone check remains with player. Contest deadline, format and tags unspecified.
+
+## 3D revision
+The Blender library replaces the original box models. Validate vertex colors and Jeepney edges in npm test, then inspect the wet street, close-up, rotating shells, and eclipse in both viewport orientations.

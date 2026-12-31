@@ -14,7 +14,7 @@ const renderer = new T.WebGLRenderer({ canvas }),
   scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.1, 550);
 const paint = post(renderer, scene, camera);
-const lightTown = town(scene),
+const lightTown = await town(scene),
   smoke = haze(scene);
 const moon = new T.Sprite(
   new T.SpriteMaterial({
@@ -55,6 +55,21 @@ const pen = sky.getContext("2d"),
 );
 pen.fillStyle = gradient;
 pen.fillRect(0, 0, 2048, 1200);
+// Layered low frequency noise, lit by the skyline.
+pen.globalCompositeOperation = "screen";
+for (const scale of [12, 24, 48, 96, 192]) {
+  const layer = document.createElement("canvas");
+  layer.width = scale;
+  layer.height = scale;
+  const g = layer.getContext("2d");
+  for (let i = 0; i < scale * scale; i++) {
+    g.fillStyle =
+      "rgba(109,89,178," + T.MathUtils.seededRandom() ** 3 * 0.108 + ")";
+    g.fillRect(i % scale, Math.floor(i / scale), 1, 1);
+  }
+  pen.drawImage(layer, 0, 0, 2048, 1150);
+}
+pen.globalCompositeOperation = "source-over";
 for (let i = 0; i < 2500; i++) {
   pen.fillStyle = "rgba(212,229,255," + R() * 0.76 + ")";
   pen.beginPath();
@@ -295,8 +310,8 @@ canvas.onpointermove = (e) => {
   if (orbit && pointers.has(e.pointerId)) {
     yaw = T.MathUtils.clamp(
       yaw - ((e.clientX - pointers.get(e.pointerId)) * 0.004) / pointers.size,
-      -0.13,
-      0.13,
+      -0.195,
+      0.195,
     );
     pointers.set(e.pointerId, e.clientX);
   } else aim = [e.clientX / innerWidth, e.clientY / innerHeight];
@@ -339,7 +354,7 @@ function frame(ms) {
   kick *= Math.exp(-dt * 6);
   const elapsed = now - began;
   if (mode !== "menu") audio.score();
-  hero(mode === "intro" ? elapsed : -1);
+  hero(mode === "intro" ? elapsed : -1, reduced.checked);
   if (mode === "intro" && elapsed >= 3) {
     mode = "reveal";
     burst(0, new T.Vector3(0, 6, 5), 4.8);
@@ -377,16 +392,22 @@ function frame(ms) {
       ? 1
       : Math.min(1, Math.max(0, (elapsed - 3) / 2.65));
   const progress = pull * pull * (3 - 2 * pull);
-  camera.position.y = mode === "menu" ? 3 : 1.39 + 1.61 * progress;
-  camera.rotation.x = mode === "menu" ? 0.27 : 0.27 * progress;
-  camera.rotation.y = yaw;
-  camera.position.x = 20 * Math.sin(yaw);
+  const fly = mode === "menu" && !reduced.checked;
+  const narrow = T.MathUtils.smoothstep(1 - camera.aspect, 0, 0.5);
+  const orbitAngle = fly
+    ? (0.122 - narrow * 0.065) * Math.sin(now * 0.23 + 0.41)
+    : yaw;
+  const travel = mode === "menu" ? 1 : progress;
+  camera.position.y =
+    1.39 + (fly ? 1.15 + 0.82 * Math.cos(now * 0.25) : 0.86) * travel;
+  camera.rotation.x = (fly ? 0.215 : 0.242) * travel;
+  camera.rotation.y = orbitAngle;
+  camera.position.x = 18 * Math.sin(orbitAngle) - narrow * travel * 1.3;
   camera.position.z =
-    mode === "menu" && !reduced.checked
-      ? 20 + Math.sin(now * 0.19) * 1.7
-      : mode === "menu"
-        ? 20
-        : 15.58 + 4.42 * progress + 20 * (Math.cos(yaw) - 1);
+    15.58 +
+    travel * (4.42 + narrow * 10 + (fly ? 2.3 * Math.cos(now * 0.21) : 0)) +
+    18 * (Math.cos(orbitAngle) - 1);
+  camera.position.y += narrow * travel * 1.2;
   if (mode === "rescue" && now >= finish) {
     mode = "name";
     $("menu").style.visibility = "hidden";
@@ -403,7 +424,7 @@ function frame(ms) {
   }
   if ((mode === "menu" || mode === "end") && now >= next) {
     if (!shots.length && !reduced.checked) {
-      burst(-1, point(0.135, 0.265), Math.min(18, camera.aspect * 20));
+      burst(-1, point(0.135, 0.234), Math.min(18, camera.aspect * 20));
       shots.at(-1).start -= 0.5;
     }
     const side = last === -2 ? -1 : 1;
@@ -468,7 +489,7 @@ function frame(ms) {
   moon.scale.setScalar(69 * (free > 0 ? Math.min(1, free * 3) : scale));
   dragon(swallowed, free, camera, point(mx, my, 108));
   smoke.update(now, reduced.checked);
-  lightTown(shots, now, reduced.checked);
+  lightTown(shots, now, reduced.checked, quality);
   if (!reduced.checked) camera.rotation.z = kick * 0.006 * Math.sin(62 * now);
   else camera.rotation.z = 0;
   paint(now, quality, mode === "intro", kick, reduced.checked);
