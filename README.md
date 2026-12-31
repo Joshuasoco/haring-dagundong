@@ -6,13 +6,13 @@
 
 It’s midnight in the Philippines. Make enough noise to bring Bakunawa out of the dark, then launch Korona to free the moon.
 
-**Flashing lights.** Select Reduce effects before starting for fewer sparks, lower light intensity, no camera shake, no heat distortion and a simpler finale. This starts enabled when the browser requests reduced motion. Fireworks remain visible.
+**Flashing lights.** Select Reduce effects for fewer sparks, lower light intensity, no camera shake, no heat distortion and a simpler finale. This starts enabled when the browser requests reduced motion. Fireworks remain visible.
 
 ## Play
 
-- Choose Tap to start for manual control or Watch the Show for a hands-free run of about 43 seconds. Either gesture starts sound.
+- The plaza is playable immediately. Press the sky to begin, or select the play icon for a hands-free show of about 37 seconds. Select it again to take control. Sound starts with a gesture. Music is optional and starts at zero.
 - Aim in the scene. Hold for up to one second to increase altitude and size. Release to launch. Allow 0.58 seconds between launches.
-- Pick shells in the bottom bar or press 1–8. Changing shells adds one point. Consecutive repeats add 0.65 points. At eight points, watch the eclipse. Korona selects automatically. Fire once more to save the moon.
+- Pick shells in the bottom bar or press 1–8. Each full point sends a spark to one of eight markers around the moon. Changing shells adds one point. Consecutive repeats add 0.65 points. At eight points, watch the eclipse. Korona selects automatically. Fire once more to save the moon.
 - Right-drag or slide two fingers horizontally for a small orbit along the street. The camera stays within the plaza.
 - The speaker mutes all audio. Open settings for separate volume sliders and graphics quality. Press H or use the eye during play to hide the HUD. Press H again or double-tap a corner to bring it back. The finale title remains visible.
 - Use Play again to reset. A page reload also resets settings.
@@ -48,8 +48,8 @@ The materials rely on baked vertex colors. Keep the mesh names and color attribu
 
 ## Implementation and checks
 
-Three.js WebGL2, custom GLSL and the Web Audio API run entirely in the browser. No runtime CDN or account is required. The three particle budgets are 20,000, 60,000 and 150,000, apportioned over seven concurrent bursts. Auto steps down when a three-second average falls below 49 desktop or 28 touch frames per second. Four pooled flash lights plus a fuse light and a directional key light illuminate the town. Wet cobbles use a second, reflected camera pass with spatially varying roughness and water ripples. The camera travels farther back on portrait devices so the jeepney stays in frame. High adds multisampling, depth blur on the close-up and heat shimmer.
+Three.js WebGL2, custom GLSL and the Web Audio API run entirely in the browser. No runtime CDN or account is required. The three particle budgets are 20,000, 60,000 and 150,000, apportioned over seven concurrent bursts. Auto steps down when a three-second average falls below 49 desktop or 28 touch frames per second. Four pooled flash lights and a directional key light illuminate the town. Wet cobbles use a second, reflected camera pass with spatially varying roughness and water ripples. The camera travels farther back on portrait devices so the jeepney stays in frame. High adds multisampling and heat shimmer.
 
-The test command checks meter rules, cadence and finite particle attributes across presets. To check rendering, play the whole sequence, switch shells, rotate the device, try reduced effects and inspect the browser console. A physical mid-range phone is needed to confirm sustained mobile performance. The score uses synthesized doubled plucked strings and the crowd uses layered synthetic tones.
+The test command checks meter rules, cadence and finite particle attributes across presets. To check rendering, play the whole sequence, switch shells, rotate the device, try reduced effects and inspect the browser console. A physical mid-range phone is needed to confirm sustained mobile performance. The optional score uses synthesized doubled plucked strings. All launch and burst sounds use local CC0 field recordings.
 
 See [credits](CREDITS.md) for licenses. The [contest caption](CAPTION.md) omits tags because none were supplied.

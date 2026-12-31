@@ -9,3 +9,6 @@ Track desktop frame cadence separately from phone emulation. Physical phone chec
 
 ## 3D revision
 The Blender library replaces the original box models. Validate vertex colors and Jeepney edges in npm test, then inspect the wet street, close-up, rotating shells, and eclipse in both viewport orientations.
+
+## Direct play revision
+Skip the title menu and fuse sequence. Start in the plaza, carry each point to a marker around the moon, and reserve the name for the finale. Use CC0 recordings for launches and bursts. Verify instant manual play, the optional show, sound and touch controls.

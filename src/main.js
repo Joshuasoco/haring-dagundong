@@ -1,6 +1,7 @@
+import { glyph } from "./glyphs";
 import { chargeMeter, particleBudget, launchInterval, full } from "./rules";
 import { post } from "./post";
-import { cracker, serpent } from "./story";
+import { serpent } from "./story";
 import { town, texture, haze } from "./town";
 import { morph } from "./morph";
 import "./style.css";
@@ -14,8 +15,12 @@ const renderer = new T.WebGLRenderer({ canvas }),
   scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.1, 550);
 const paint = post(renderer, scene, camera);
-const lightTown = await town(scene),
+const [lightTown, soundsReady] = await Promise.all([
+    town(scene),
+    audio.preload().catch(() => false),
+  ]),
   smoke = haze(scene);
+if (!soundsReady) $("soundStatus").hidden = false;
 const moon = new T.Sprite(
   new T.SpriteMaterial({
     fog: false,
@@ -29,13 +34,13 @@ const moon = new T.Sprite(
       g.fillRect(0, 0, 512, 512);
       g.beginPath();
       g.arc(256, 256, 67, 0, 7);
-      g.fillStyle = "#fff5dd";
+      g.fillStyle = "#e5d8ba";
       g.fill();
       g.clip();
       for (let i = 0; i < 280; i++) {
         g.beginPath();
         g.arc(180 + R() * 150, 180 + R() * 150, R() ** 3 * 18, 0, 7);
-        g.fillStyle = "#817b990f";
+        g.fillStyle = "#58507620";
         g.fill();
       }
     }),
@@ -82,7 +87,9 @@ camera.position.set(0, 3, 20);
 camera.rotation.order = "YXZ";
 camera.rotation.x = 0.27;
 let now = 0,
-  mode = "menu",
+  mode = "play",
+  started = false,
+  lastDecoration = -1,
   auto = false,
   choice = 0,
   points = 0,
@@ -92,11 +99,9 @@ let now = 0,
   orbit = false,
   yaw = 0;
 let finish = 0,
-  began = 0,
   eclipse = -1,
   escape = -1;
-const hero = cracker(scene),
-  dragon = serpent(scene),
+const dragon = serpent(scene),
   story = $("story");
 document.fonts.load('30px "Noto Sans Tagalog"', "ᜑᜇᜒᜅ᜔");
 const shots = [],
@@ -113,7 +118,7 @@ let quality = initial,
 const prefs = $("quality"),
   panel = $("panel");
 function resize() {
-  if (mode === "menu" || mode === "end") {
+  if (!started || mode === "end") {
     shots.forEach((s) => remove(s.mesh));
     shots.length = 0;
     next = 0;
@@ -146,22 +151,86 @@ function point(x, y, d = 66) {
     .add(camera.position);
 }
 function burst(k, pos, size) {
-  if (k >= 0 && !reduced.checked) kick = 1;
+  if (k >= 0 && !reduced.checked) kick = 0.57;
   const budget = particleBudget(quality);
   const count = Math.floor(budget / (reduced.checked ? 12 : 7));
   smoke.emit(pos, k === -2 ? 0xff4455 : colors[k] || colors[0], now);
   const mesh = shell(k, count, size);
   mesh.position.copy(pos);
   scene.add(mesh);
-  mesh.rotation.y = yaw;
+  mesh.rotation.y = camera.rotation.y;
   mesh.rotation.x = 0.16;
   shots.push({ mesh, start: now, k, color: colors[k] || colors[0] });
-  if (k >= 0) audio.boom(k, pos.clone().sub(camera.position));
+  if (k >= 0)
+    audio.boom(
+      k,
+      pos
+        .clone()
+        .sub(camera.position)
+        .applyQuaternion(camera.quaternion.clone().invert()),
+    );
 }
 function remove(mesh) {
   scene.remove(mesh);
   if (mesh.material.isPointsMaterial) mesh.geometry.dispose();
   mesh.material.dispose();
+}
+// Each earned point travels from its burst into the corresponding lunar marker.
+const threads = [];
+function collect(pos, index) {
+  const mesh = new T.Points(
+    new T.BufferGeometry(),
+    new T.PointsMaterial({
+      size: 0.235,
+      color: 0xffcf67,
+      blending: T.AdditiveBlending,
+      transparent: true,
+      depthWrite: false,
+    }),
+  );
+  mesh.geometry.setAttribute(
+    "position",
+    new T.BufferAttribute(new Float32Array(480 * 3), 3),
+  );
+  mesh.frustumCulled = false;
+  scene.add(mesh);
+  threads.push({ mesh, pos, index, start: now });
+}
+function weave() {
+  for (let i = threads.length - 1; i >= 0; i--) {
+    const { mesh, pos, index, start } = threads[i];
+    const time = (now - start - 0.17) / 0.82;
+    if (time >= 1 || reduced.checked)
+      $("marks").children[index].classList.add("lit");
+    if (time > 1.38 || reduced.checked) {
+      remove(mesh);
+      threads.splice(i, 1);
+      continue;
+    }
+    mesh.visible = time >= 0;
+    if (time < 0) continue;
+    const angle = (index * Math.PI) / 4;
+    const r = 0.44 * Math.min(0.16, 0.33 * camera.aspect);
+    const dst = point(
+      0.5 + (Math.sin(angle) * r) / camera.aspect,
+      0.23 - Math.cos(angle) * r,
+    );
+    const buf = mesh.geometry.attributes.position;
+    for (let j = 0; j < buf.count; j++) {
+      const trail = (j / buf.count) ** 1.5;
+      const u = Math.min(1, Math.max(0, time - trail * 0.38)),
+        v = 1 - u;
+      const spread = trail * (0.18 + 2.3 * v);
+      buf.setXYZ(
+        j,
+        pos.x * v + dst.x * u + Math.sin(j * 65) * spread + u * v * 12,
+        pos.y * v + dst.y * u + Math.cos(j * 27) * spread + u * v * 23,
+        pos.z * v + dst.z * u,
+      );
+    }
+    mesh.material.opacity = Math.min(1, (1.38 - time) * 2.65);
+    buf.needsUpdate = true;
+  }
 }
 function fire(x, y, q) {
   const k = choice;
@@ -171,7 +240,7 @@ function fire(x, y, q) {
       ? point(0.5, 0.32)
       : point(
           margin + T.MathUtils.clamp(x, 0, 1) * (1 - 2 * margin),
-          0.27 + 0.24 * T.MathUtils.clamp(y, 0, 1) - 0.065 * q,
+          0.267 + 0.215 * T.MathUtils.clamp(y, 0, 1) - 0.052 * q,
         );
   const mesh = new T.Points(
     new T.BufferGeometry(),
@@ -185,7 +254,11 @@ function fire(x, y, q) {
   mesh.geometry.setAttribute("position", new T.BufferAttribute(coords, 3));
   mesh.frustumCulled = false;
   scene.add(mesh);
+  const before = Math.floor(points);
+  const repeated = last === k;
+  points = chargeMeter(points, last, k);
   shots.push({
+    award: Math.floor(points) > before ? before : null,
     mesh,
     k,
     start: now,
@@ -193,18 +266,23 @@ function fire(x, y, q) {
     size: (12 + q * 7) * Math.min(1, camera.aspect * 1.3),
   });
   audio.launch(k);
-  points = chargeMeter(points, last, k);
   last = k;
   $("meter").value = points;
+  $("count").textContent = Math.floor(points) + " / 8";
+
+  if (points < full)
+    $("hint").textContent = repeated ? "Switch shells to charge faster" : "";
+  if (points === full) $("show").hidden = true;
+
   if (k === 7) {
     escape = now + 0.95;
     mode = "rescue";
     finish = now + 3.6;
     $("hud").hidden = true;
   } else if (points === full) {
-    eclipse = now + 2;
+    eclipse = now + 2.35;
     mode = "eclipse";
-    $("hud").hidden = true;
+    $("bar").parentElement.hidden = true;
     select(7);
     $("hint").textContent = "Korona unlocked · Launch to rescue the moon";
   }
@@ -219,6 +297,7 @@ function select(k) {
   )
     return;
   choice = k;
+  $("selected").textContent = names[k];
   Array.from($("bar").children).forEach((b, i) => {
     b.classList.toggle("on", i === k);
     b.setAttribute("aria-pressed", i === k);
@@ -228,24 +307,75 @@ function select(k) {
 names.forEach((n, k) => {
   let b = document.createElement("button");
   b.disabled = k === 7;
-  b.textContent = n;
+  b.innerHTML = glyph(k);
+  b.title = n + " · " + (k + 1);
+  b.setAttribute("aria-label", n);
   b.onclick = () => select(k);
   $("bar").append(b);
 });
+$("marks").innerHTML = Array.from(
+  { length: 8 },
+  (_, i) =>
+    '<path transform="rotate(' +
+    i * 45 +
+    ' 50 50)" d="M50 2 52.3 6 50 10 47.7 6Z"/>',
+).join("");
 select(0);
+setEffects();
 $("mute").onclick = () => audio.mute($("mute").classList.toggle("on"));
 function mix() {
   audio.mix(+$("music").value / 100, +$("effects").value / 100);
 }
 $("music").oninput = $("effects").oninput = mix;
-$("settings").onclick = () => {
-  $("less").checked = reduced.checked;
-  panel.showModal();
+function setEffects() {
+  document.body.classList.toggle("reduced", reduced.checked);
+  if (reduced.checked) clearDecorations();
+  $("less").textContent = reduced.checked ? "Full effects" : "Reduce effects";
+}
+function clearDecorations() {
+  for (let i = shots.length - 1; i >= 0; i--) {
+    if (shots[i].k < 0) {
+      remove(shots[i].mesh);
+      shots.splice(i, 1);
+    }
+  }
+}
+function begin() {
+  audio.unlock();
+  mix();
+  if (!started) {
+    started = true;
+    next = now;
+    clearDecorations();
+    document.querySelector("footer").hidden = true;
+    $("hint").textContent = "";
+  }
+}
+$("less").onclick = () => {
+  reduced.checked = !reduced.checked;
+  setEffects();
 };
-$("less").onchange = () => {
-  reduced.checked = $("less").checked;
+reduced.onchange = setEffects;
+$("settings").onclick = () => panel.showModal();
+$("home").onclick = $("again").onclick = () => location.reload();
+$("show").onclick = () => {
+  if (mode !== "play") return;
+  begin();
+  auto = !auto;
+  document.body.classList.toggle("showing", auto);
+  $("show").querySelector("span").textContent = auto
+    ? "Take control"
+    : "Watch show";
+  $("show").setAttribute(
+    "aria-label",
+    auto ? "Take control" : "Watch the Show",
+  );
+  $("show").title = auto ? "Take control" : "Watch the Show";
+  $("show")
+    .querySelector("path")
+    .setAttribute("d", auto ? "M7 5v14M17 5v14" : "M6 4L20 12 6 20Z");
+  next = auto ? Math.max(now, next) : Math.min(next, now + launchInterval);
 };
-$("home").onclick = () => location.reload();
 prefs.onchange = () => {
   quality = prefs.selectedIndex ? prefs.selectedIndex - 1 : initial;
   resize();
@@ -253,10 +383,9 @@ prefs.onchange = () => {
   frames = 0;
 };
 function toggle() {
-  if (mode === "menu") return;
   document.body.classList.toggle("clean");
 }
-$("hide").hidden = true;
+
 $("hide").onclick = toggle;
 let tapped = -1;
 document.addEventListener(
@@ -274,24 +403,6 @@ document.addEventListener(
   },
   true,
 );
-function start(watch) {
-  $("hide").hidden = false;
-  audio.unlock();
-  mix();
-  audio.fuse();
-  began = now;
-  mode = "intro";
-  auto = watch;
-  last = -1;
-  $("menu").hidden = true;
-  document.querySelector("footer").hidden = true;
-  $("hud").hidden = true;
-  next = now;
-  shots.forEach((s) => remove(s.mesh));
-  shots.length = 0;
-}
-$("start").onclick = () => start(false);
-$("show").onclick = () => start(true);
 onkeydown = (e) => {
   if (e.key.toLowerCase() === "h") toggle();
   if (+e.key && !panel.open && !auto) select(+e.key - 1);
@@ -299,6 +410,7 @@ onkeydown = (e) => {
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.onpointerdown = (e) => {
   if (mode !== "play" || auto) return;
+  if (e.button !== 2) begin();
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e.clientX);
   orbit = e.button === 2 || pointers.size > 1;
@@ -352,34 +464,16 @@ function frame(ms) {
     since = now;
   }
   kick *= Math.exp(-dt * 6);
-  const elapsed = now - began;
-  if (mode !== "menu") audio.score();
-  hero(mode === "intro" ? elapsed : -1, reduced.checked);
-  if (mode === "intro" && elapsed >= 3) {
-    mode = "reveal";
-    burst(0, new T.Vector3(0, 6, 5), 4.8);
-    shots.at(-1).slow = true;
-  }
-  if (mode === "reveal" && elapsed > 6.2) {
-    mode = "play";
-    $("hud").hidden = auto;
-    next = now;
-  }
+  if (started) audio.score();
+  if (mode === "eclipse" && now >= eclipse) $("hud").hidden = true;
   if (mode === "eclipse" && now >= eclipse + 3.1) {
+    $("orbit").hidden = true;
+    $("bar").parentElement.hidden = false;
     mode = "play";
     $("hud").hidden = auto;
     next = now + (auto ? 1.4 : 0);
   }
-  if (
-    mode === "rescue" &&
-    now > escape + 0.22 &&
-    now < escape + 1 &&
-    !moon.visible
-  )
-    audio.crowd();
   let message = "";
-  if (mode === "intro") message = "Hatinggabi · " + Math.ceil(3 - elapsed);
-  if (mode === "reveal") message = "Make noise to save the moon";
   if (mode === "eclipse" && now > eclipse) message = "Bakunawa!";
   if (auto && mode === "play" && points === full)
     message = "Korona · Free the moon";
@@ -387,57 +481,49 @@ function frame(ms) {
     story.hidden = !message;
     story.textContent = message;
   }
-  const pull =
-    reduced.checked && elapsed > 3
-      ? 1
-      : Math.min(1, Math.max(0, (elapsed - 3) / 2.65));
-  const progress = pull * pull * (3 - 2 * pull);
-  const fly = mode === "menu" && !reduced.checked;
   const narrow = T.MathUtils.smoothstep(1 - camera.aspect, 0, 0.5);
-  const orbitAngle = fly
-    ? (0.122 - narrow * 0.065) * Math.sin(now * 0.23 + 0.41)
-    : yaw;
-  const travel = mode === "menu" ? 1 : progress;
-  camera.position.y =
-    1.39 + (fly ? 1.15 + 0.82 * Math.cos(now * 0.25) : 0.86) * travel;
-  camera.rotation.x = (fly ? 0.215 : 0.242) * travel;
-  camera.rotation.y = orbitAngle;
-  camera.position.x = 18 * Math.sin(orbitAngle) - narrow * travel * 1.3;
-  camera.position.z =
-    15.58 +
-    travel * (4.42 + narrow * 10 + (fly ? 2.3 * Math.cos(now * 0.21) : 0)) +
-    18 * (Math.cos(orbitAngle) - 1);
-  camera.position.y += narrow * travel * 1.2;
+  const drift = reduced.checked ? 0 : 0.053 * Math.sin(now * 0.19);
+  const angle = yaw + drift;
+  camera.rotation.x = 0.326;
+  camera.rotation.y = angle;
+  camera.position.set(
+    18 * Math.sin(angle) - narrow * 1.3,
+    2.88 + narrow * 0.86,
+    20 + narrow * 10 + 18 * (Math.cos(angle) - 1),
+  );
   if (mode === "rescue" && now >= finish) {
     mode = "name";
     $("menu").style.visibility = "hidden";
     $("menu").hidden = false;
-    $("actions").innerHTML =
-      '<div id="ending">Todo dagundong, walang masasaktan.</div><button id="start">Play again</button>';
-    $("start").onclick = () => location.reload();
     morph(reduced.checked, () => {
-      yaw = 0;
-      next = now;
       mode = "end";
       $("menu").style.visibility = "";
+      next = now;
     });
   }
-  if ((mode === "menu" || mode === "end") && now >= next) {
-    if (!shots.length && !reduced.checked) {
-      burst(-1, point(0.135, 0.234), Math.min(18, camera.aspect * 20));
-      shots.at(-1).start -= 0.5;
+  if ((!started || mode === "end") && now >= next && !reduced.checked) {
+    if (!shots.length) {
+      burst(
+        -1,
+        point(mode === "end" ? 0.16 : 0.245, 0.327),
+        Math.min(20, camera.aspect * 19),
+      );
+      shots.at(-1).start -= 0.64;
     }
-    const side = last === -2 ? -1 : 1;
-    last = side === 1 ? -2 : -1;
+    const side = lastDecoration === -2 ? -1 : 1;
+    lastDecoration = side === 1 ? -2 : -1;
     burst(
-      last,
-      point(0.5 + side * 0.36, 0.225 + R() * 0.105),
-      Math.min(18, camera.aspect * 20),
+      lastDecoration,
+      point(
+        0.5 + side * (mode === "end" ? 0.36 : 0.237 + R() * 0.07),
+        0.245 + R() * 0.19 + narrow * 0.12,
+      ),
+      Math.min(15 + R() * 4, camera.aspect * 17),
     );
-    next = now + (reduced.checked ? 4 : 1.05);
+    next = now + 1.26;
   }
   if (mode === "play" && auto && now >= next) {
-    select(points === full ? 7 : Math.floor(points) % 7);
+    select(points === full ? 7 : (last + 1) % 7);
     fire(0.22 + 0.56 * R(), 0.55, 0.85);
   }
   $("target").hidden = held === null;
@@ -451,12 +537,15 @@ function frame(ms) {
       (1 + Math.min(1, now - held)) +
       ")";
   for (let i = shots.length - 1; i >= 0; i--) {
-    const { mesh, k, start, pos, size } = shots[i],
-      t = (now - start) * (shots[i].slow ? 0.46 : 1);
+    const { mesh, k, start, pos, size, award } = shots[i],
+      t = now - start;
     if (t > (pos ? 0.91 : 3.7)) {
       remove(mesh);
       shots.splice(i, 1);
-      if (pos) burst(k, pos, size);
+      if (pos) {
+        burst(k, pos, size);
+        if (award !== null) collect(pos, award);
+      }
     } else if (pos) {
       const buf = mesh.geometry.attributes.position;
       for (let j = 0; j < buf.count; j++) {
@@ -476,13 +565,14 @@ function frame(ms) {
         renderer.getPixelRatio() * (innerWidth < 600 ? 0.7 : 1);
     }
   }
+  weave();
   const swallowed = eclipse < 0 ? -1 : now - eclipse,
     free = escape < 0 ? -1 : now - escape;
   const center =
     Math.min(1, Math.max(0, swallowed / 1.8)) *
     Math.max(0, 1 - Math.max(0, free - 1) * 0.55);
-  const mx = 0.71 - 0.21 * center,
-    my = 0.155 + 0.146 * center;
+  const mx = 0.5,
+    my = 0.23 + 0.09 * center;
   moon.position.copy(point(mx, my, 183));
   moon.visible = swallowed < 2.32 || free > 0.22;
   const scale = Math.min(1, Math.max(0.02, (2.48 - swallowed) * 4), 1);
@@ -492,12 +582,12 @@ function frame(ms) {
   lightTown(shots, now, reduced.checked, quality);
   if (!reduced.checked) camera.rotation.z = kick * 0.006 * Math.sin(62 * now);
   else camera.rotation.z = 0;
-  paint(now, quality, mode === "intro", kick, reduced.checked);
+  paint(now, quality, kick, reduced.checked);
   requestAnimationFrame(frame);
 }
 $("loading").querySelector("progress").value = 80;
 document.fonts
-  .load("800 36px Cinzel")
+  .load("400 36px Cinzel")
   .then(() => document.fonts.ready)
   .finally(() => {
     $("loading").querySelector("progress").value = 100;

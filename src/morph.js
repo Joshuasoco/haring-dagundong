@@ -12,7 +12,7 @@ export function morph(reduce, done) {
     g.fillStyle = "white";
     g.font = bay
       ? Math.min(w * 0.093, h * 0.11) + 'px "Noto Sans Tagalog"'
-      : "800 " + Math.min(w * 0.12, h * 0.14) + "px Cinzel";
+      : "400 " + Math.min(w * 0.12, h * 0.14) + "px Cinzel";
     if (bay) g.fillText("ᜑᜇᜒᜅ᜔ ᜇᜄᜓᜈ᜔ᜇᜓᜅ᜔", w / 2, h * 0.45);
     else {
       const title = document.querySelector("h1"),
@@ -20,7 +20,7 @@ export function morph(reduce, done) {
       for (const el of [small, title]) {
         const bounds = el.getBoundingClientRect(),
           css = getComputedStyle(el);
-        g.font = "800 " + css.fontSize + " Cinzel";
+        g.font = "400 " + css.fontSize + " Cinzel";
         g.letterSpacing = css.letterSpacing;
         g.fillText(
           el === small ? "HARING" : "DAGUNDONG",

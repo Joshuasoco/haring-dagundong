@@ -26,7 +26,7 @@
     />
     <meta
       property="og:image:alt"
-      content="Gold and crimson fireworks over a Filipino plaza lit by parols"
+      content="A parol and a jeepney drawn in fireworks above a Filipino plaza"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Haring Dagundong · King of the Rumble</title>
@@ -57,23 +57,17 @@
       Lighting the plaza…<progress value="15" max="100"></progress>
     </div>
     <canvas id="world" aria-label="Fireworks over the plaza"></canvas>
-    <main id="menu">
-      <div class="sun"></div>
+    <main id="menu" hidden>
       <h1><small>Haring</small>Dagundong</h1>
-      <div id="actions">
-        <button id="start">Tap to start</button
-        ><button id="show">
-          <svg viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" /></svg> Watch the
-          Show
-        </button>
-      </div>
+      <p id="ending">Todo dagundong, walang masasaktan.</p>
+      <button id="again">Play again</button>
     </main>
-    <footer>
-      Flashing lights ·
-      <label><input type="checkbox" id="reduce" /> Reduce effects</label>
-    </footer>
     <div id="story" hidden></div>
     <nav>
+      <button id="show" aria-label="Watch the Show" title="Watch the Show">
+        <svg viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" /></svg
+        ><span>Watch show</span>
+      </button>
       <button id="mute" aria-label="Mute">
         <svg viewBox="0 0 24 24">
           <path d="M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14" />
@@ -97,7 +91,10 @@
       <form method="dialog">
         <button aria-label="Close" id="close">×</button>
         <h2>Settings</h2>
-        <label>Music <input id="music" type="range" value="65" /></label>
+        <p id="soundStatus" hidden>
+          Some firework recordings could not load. Reload to retry.
+        </p>
+        <label>Music <input id="music" type="range" value="0" /></label>
         <label>Effects <input id="effects" type="range" value="85" /></label>
         <label
           >Quality
@@ -108,28 +105,52 @@
             <option>High</option>
           </select></label
         >
-        <label>Reduce effects <input id="less" type="checkbox" /></label>
+        <label>Reduce effects <input id="reduce" type="checkbox" /></label>
         <p>
-          Hold to charge, release to launch. Switch shells to fill the meter
-          faster. Use two fingers or right-drag to orbit.
+          Free the moon from Bakunawa. Hold to charge, release to launch. Switch
+          shells to fill the meter faster. Use two fingers or right-drag to
+          orbit.
         </p>
         <p>
           1–8 select shells. H hides controls. Double-tap a corner to restore
           them.
         </p>
-        <button id="home" type="button">Return to title</button>
+        <button id="home" type="button">Restart</button>
       </form>
     </dialog>
 
-    <section id="hud" hidden>
+    <section id="hud">
       <header>
-        DAGUNDONG <progress id="meter" max="8" value="0"></progress>
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path
+            d="M20 1 23 14 36 8 28 20 38 28 23 26 20 39 17 26 2 28 12 20 4 8 17 14Z M20 1v38M4 8l34 20M2 28 36 8"
+          />
+        </svg>
+        <div>
+          <strong>Free the moon</strong><span id="count">0 / 8</span
+          ><progress
+            id="meter"
+            aria-label="Dagundong"
+            max="8"
+            value="0"
+          ></progress>
+        </div>
       </header>
+      <div id="orbit" aria-hidden="true">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="44" />
+          <g id="marks"></g>
+        </svg>
+      </div>
       <aside>
-        <div id="hint">Aim · Hold to charge · Release to launch</div>
-        <div id="bar"></div>
+        <div id="hint">Hold the sky to charge · Release to launch</div>
+        <div id="bar" aria-label="Fireworks"></div>
+        <div id="selected" aria-live="polite"></div>
       </aside>
     </section>
+    <footer>
+      <span>Flashing lights</span><button id="less">Reduce effects</button>
+    </footer>
     <div id="target" hidden></div>
     <script type="module" src="./src/load.js"></script>
   </body>
