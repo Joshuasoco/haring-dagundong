@@ -1,13 +1,13 @@
 import * as T from "three";
 export const names = [
-  "Kwitis",
-  "Parol",
-  "Sampaguita",
+  "Rocket",
+  "Star Lantern",
+  "Jasmine",
   "Jeepney",
-  "Agila",
-  "Banderitas",
-  "Mayon",
-  "Korona",
+  "Eagle",
+  "Festival Flags",
+  "Volcano",
+  "Crown",
 ];
 const R = Math.random,
   tau = 2 * Math.PI,

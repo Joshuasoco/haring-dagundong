@@ -103,7 +103,6 @@ let finish = 0,
   escape = -1;
 const dragon = serpent(scene),
   story = $("story");
-document.fonts.load('30px "Noto Sans Tagalog"', "ᜑᜇᜒᜅ᜔");
 const shots = [],
   pointers = new Map();
 const reduced = $("reduce");
@@ -284,7 +283,7 @@ function fire(x, y, q) {
     mode = "eclipse";
     $("bar").parentElement.hidden = true;
     select(7);
-    $("hint").textContent = "Korona unlocked · Launch to rescue the moon";
+    $("hint").textContent = "Crown unlocked · Launch to rescue the moon";
   }
   next = now + (auto ? 3.4 : launchInterval);
 }
@@ -474,9 +473,10 @@ function frame(ms) {
     next = now + (auto ? 1.4 : 0);
   }
   let message = "";
-  if (mode === "eclipse" && now > eclipse) message = "Bakunawa!";
+  if (mode === "eclipse" && now > eclipse)
+    message = "The serpent has swallowed the moon!";
   if (auto && mode === "play" && points === full)
-    message = "Korona · Free the moon";
+    message = "Crown · Free the moon";
   if (message !== story.textContent) {
     story.hidden = !message;
     story.textContent = message;

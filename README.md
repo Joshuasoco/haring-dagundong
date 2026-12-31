@@ -1,10 +1,10 @@
-# Haring Dagundong · King of the Rumble
+# Happy New Year
 
 [Play on GitHub Pages](https://joshuasoco.github.io/haring-dagundong/)
 
-![A Philippine plaza lit by fireworks and parols](public/preview.jpg)
+![A Philippine plaza lit by fireworks and star lanterns](public/preview.jpg)
 
-It’s midnight in the Philippines. Make enough noise to bring Bakunawa out of the dark, then launch Korona to free the moon.
+It’s midnight in the Philippines. Make enough noise to bring the moon serpent out of the dark, then launch the Crown to free the moon.
 
 **Flashing lights.** Select Reduce effects for fewer sparks, lower light intensity, no camera shake, no heat distortion and a simpler finale. This starts enabled when the browser requests reduced motion. Fireworks remain visible.
 
@@ -12,7 +12,7 @@ It’s midnight in the Philippines. Make enough noise to bring Bakunawa out of t
 
 - The plaza is playable immediately. Press the sky to begin, or select the play icon for a hands-free show of about 37 seconds. Select it again to take control. Sound starts with a gesture. Music is optional and starts at zero.
 - Aim in the scene. Hold for up to one second to increase altitude and size. Release to launch. Allow 0.58 seconds between launches.
-- Pick shells in the bottom bar or press 1–8. Each full point sends a spark to one of eight markers around the moon. Changing shells adds one point. Consecutive repeats add 0.65 points. At eight points, watch the eclipse. Korona selects automatically. Fire once more to save the moon.
+- Pick shells in the bottom bar or press 1–8. Each full point sends a spark to one of eight markers around the moon. Changing shells adds one point. Consecutive repeats add 0.65 points. At eight points, watch the eclipse. The Crown selects automatically. Fire once more to save the moon.
 - Right-drag or slide two fingers horizontally for a small orbit along the street. The camera stays within the plaza.
 - The speaker mutes all audio. Open settings for separate volume sliders and graphics quality. Press H or use the eye during play to hide the HUD. Press H again or double-tap a corner to bring it back. The finale title remains visible.
 - Use Play again to reset. A page reload also resets settings.

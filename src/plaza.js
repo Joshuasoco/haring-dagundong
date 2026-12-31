@@ -76,7 +76,7 @@ export async function plaza(scene, flare) {
   ctx.fillStyle = "#ffdb82";
   ctx.font = "bold 63px Georgia";
   ctx.textAlign = "center";
-  ctx.fillText("DAGUNDONG", 256, 72);
+  ctx.fillText("NEW YEAR", 256, 72);
   const route = new T.CanvasTexture(sign);
   route.colorSpace = T.SRGBColorSpace;
   const plate = new T.Mesh(

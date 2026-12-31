@@ -6,24 +6,21 @@ export function morph(reduce, done) {
   canvas.height = innerHeight;
   const w = canvas.width,
     h = canvas.height;
-  function raster(bay) {
+  function raster(message) {
     g.clearRect(0, 0, w, h);
     g.textAlign = "center";
     g.fillStyle = "white";
-    g.font = bay
-      ? Math.min(w * 0.093, h * 0.11) + 'px "Noto Sans Tagalog"'
-      : "400 " + Math.min(w * 0.12, h * 0.14) + "px Cinzel";
-    if (bay) g.fillText("ᜑᜇᜒᜅ᜔ ᜇᜄᜓᜈ᜔ᜇᜓᜅ᜔", w / 2, h * 0.45);
-    else {
-      const title = document.querySelector("h1"),
-        small = title.querySelector("small");
-      for (const el of [small, title]) {
+    if (message) {
+      g.font = "400 " + Math.min(w * 0.075, h * 0.075) + "px Cinzel";
+      g.fillText("The moon is free", w / 2, h * 0.45);
+    } else {
+      for (const el of document.querySelectorAll("h1 > *")) {
         const bounds = el.getBoundingClientRect(),
           css = getComputedStyle(el);
         g.font = "400 " + css.fontSize + " Cinzel";
         g.letterSpacing = css.letterSpacing;
         g.fillText(
-          el === small ? "HARING" : "DAGUNDONG",
+          el.textContent.toUpperCase(),
           w / 2,
           bounds.bottom - parseFloat(css.fontSize) * 0.15,
         );

@@ -1,9 +1,7 @@
-HARING DAGUNDONG 👑
+Happy New Year! 🎆
 
-Kinain ng Bakunawa ang buwan. Kaya mo bang ibalik?
+A serpent has swallowed the moon. Light up the night with eight fireworks, from a spinning star lantern to a sparkling jeepney, then launch the Crown to bring the moon back.
 
-Light up a Philippine New Year’s Eve with eight fireworks, from a spinning parol to a honking jeepney. Launch Korona and free the moon.
-
-Todo dagundong, walang masasaktan.
+All the sparkle. Everyone safe.
 
 https://joshuasoco.github.io/haring-dagundong/

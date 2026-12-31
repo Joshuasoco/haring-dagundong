@@ -1,14 +1,13 @@
 # Credits and provenance
 
-Haring Dagundong is an original browser game made for Joshua Co with Codex. The premise, title, supplied Baybayin spelling, safety line and eight shell themes come from the build brief. The story is a creative adaptation of the Philippine Bakunawa tradition. The spelling has not been independently reviewed by a language specialist.
+Happy New Year is an original browser game made for Joshua Co with Codex. The story draws on the Philippine legend of a serpent that swallows the moon.
 
-- Original Blender models of the jeepney, bahay na bato, parol, bell tower and potted plants were built with [art/plaza.py](art/plaza.py) in [Blender 5.2.2](https://www.blender.org/) (GPL, authoring tool). The compressed mesh library is [public/plaza.glb](public/plaza.glb). The sky, firework motion, vegetation, interface and materials use original code. No third-party models, photographs or AI image assets are included.
+- Original Blender models of the jeepney, traditional stone and timber house, star lantern, bell tower and potted plants were built with [art/plaza.py](art/plaza.py) in [Blender 5.2.2](https://www.blender.org/) (GPL, authoring tool). The compressed mesh library is [public/plaza.glb](public/plaza.glb). The sky, firework motion, vegetation, interface and materials use original code. No third-party models, photographs or AI image assets are included.
 - [glTF Transform CLI](https://gltf-transform.dev/) 4.5.1 (MIT, build tool) compresses the WebGL models. [Meshoptimizer](https://github.com/zeux/meshoptimizer) by Arseny Kapoulkine (MIT) decodes the geometry via the Three.js addon. [Notice](public/licenses/Meshoptimizer.txt).
 - The preview shows the playable WebGL scene. The optional plucked-string music is an original Web Audio composition in src/sound.js.
 - Original game code, artwork and audio remain under their authors' rights. No blanket reuse license is granted for original material.
 - [Three.js](https://threejs.org/) by the Three.js authors, MIT. [Notice](public/licenses/Three.txt).
 - [Cinzel](https://github.com/NDISCOVER/Cinzel) by the Cinzel Project Authors, SIL Open Font License 1.1. [Notice](public/licenses/Cinzel.txt).
-- [Noto Sans Tagalog](https://github.com/notofonts/tagalog) by the Noto Project Authors, SIL Open Font License 1.1. [Notice](public/licenses/Tagalog.txt).
 - [Fontsource](https://fontsource.org/), MIT for packaging. Font licenses above apply to the local subsets.
 - [Vite](https://vite.dev/) by the Vite contributors, MIT, for development and bundling. The lockfile fixes package versions.
 - GitHub Actions [checkout](https://github.com/actions/checkout), [setup-node](https://github.com/actions/setup-node), [configure-pages](https://github.com/actions/configure-pages), [upload-pages-artifact](https://github.com/actions/upload-pages-artifact) and [deploy-pages](https://github.com/actions/deploy-pages), MIT, for publishing.

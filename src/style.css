@@ -1,5 +1,4 @@
 @import "@fontsource/cinzel/latin-400.css";
-@import "@fontsource/noto-sans-tagalog/tagalog-400.css";
 * {
   box-sizing: border-box;
   -webkit-tap-highlight-color: transparent;
@@ -313,7 +312,7 @@ footer button {
   top: 68%;
   width: 100%;
   text-align: center;
-  font: italic 22px Georgia;
+  font: italic clamp(16px, 4vw, 22px) Georgia;
 }
 main {
   left: 0;
@@ -329,6 +328,10 @@ h1 {
   text-transform: uppercase;
   font: 400 min(10.4vw, 8.4vh)/1 Cinzel;
   letter-spacing: 0.035em;
+}
+h1 span {
+  display: block;
+  white-space: nowrap;
 }
 small {
   display: block;

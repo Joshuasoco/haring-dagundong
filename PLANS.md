@@ -1,7 +1,7 @@
-# Haring Dagundong
+# Happy New Year
 A Filipino New Year's Eve fireworks game for desktop and touch. Save the moon in under 90 seconds or watch the same sequence automatically. Original procedural art and Web Audio, Three.js/WebGL2, Vite, under 10 MB. No backend, tracking or contest submission.
-1. Aim and release Kwitis and Parol, listen, check Pages.
-2. Test eight silhouettes and Baybayin to Latin finale.
+1. Aim and release Rocket and Star Lantern, listen, check Pages.
+2. Test eight silhouettes and English greeting finale.
 3. Inspect lit town, wet reflections and mobile framing.
 4. Time countdown, camera pullback, eclipse, music and rescue.
 5. Check quality tiers, motion reduction, HUD, controls, fallback, load size, and public clean-session playback.
