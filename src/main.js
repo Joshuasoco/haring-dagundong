@@ -1,3 +1,4 @@
+import {morph} from './morph'
 import './style.css'
 import * as T from 'three'
 import {shell,names,colors} from './fire'
@@ -20,6 +21,8 @@ for(let i=0;i<2500;i++){
 scene.background=new T.CanvasTexture(sky);scene.background.colorSpace=T.SRGBColorSpace
 camera.position.set(0,3,20);camera.rotation.order='YXZ';camera.rotation.x=.27
 let now=0,mode='menu',auto=false,choice=0,points=0,last=-1,next=0,held=null,orbit=false,yaw=0,lastX=0
+let finish=0
+document.fonts.load('30px "Noto Sans Tagalog"','ᜑᜇᜒᜅ᜔')
 const shots=[],pointers=new Set()
 const reduced=$('reduce');reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
 function resize(){
@@ -33,29 +36,35 @@ function point(x,y,d=66){
 function burst(k,pos,size){
  const mesh=shell(k,6500,size);mesh.position.copy(pos);scene.add(mesh)
  shots.push({mesh,start:now,k})
+ if(k>=0)audio.signature(k)
  if(k>=0)audio.boom(k,pos.clone().sub(camera.position))
 }
 function remove(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
 function fire(x,y,q){
  const k=choice
- const pos=point(.5+(x-.5)*.72,.23+.32*y-.09*q)
+ const pos=k===7?point(.5,.32):point(.5+(x-.5)*.72,.23+.32*y-.09*q)
  const mesh=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffca65,size:.24,blending:T.AdditiveBlending}))
  const coords=new Float32Array(300*3)
  mesh.geometry.setAttribute('position',new T.BufferAttribute(coords,3));mesh.frustumCulled=false
  scene.add(mesh);shots.push({mesh,k,start:now,pos,size:(12+q*7)*Math.min(1,camera.aspect*1.3)})
  audio.launch()
  points=Math.min(8,points+(last===k?.65:1));last=k;$('meter').value=points
+ if(k===7){mode='rescue';finish=now+3.6;$('hud').hidden=true}
+ else if(points===8){
+ $('bar').lastChild.disabled=false;select(7)
+ $('hint').textContent='Korona unlocked · Launch to rescue the moon'
+ }
  next=now+(auto?3.4:.58)
 }
 function select(k){
- if(k<0||k>=names.length)return
+ if(k<0||k>=names.length||k===7&&points<8||points===8&&k!==7)return
  choice=k;Array.from($('bar').children).forEach((b,i)=>b.classList.toggle('on',i===k))
 }
-names.forEach((n,k)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>select(k);$('bar').append(b)})
+names.forEach((n,k)=>{let b=document.createElement('button');b.disabled=k===7;b.textContent=n;b.onclick=()=>select(k);$('bar').append(b)})
 select(0)
 $('mute').onclick=()=>audio.mute($('mute').classList.toggle('on'))
 function start(watch){
- audio.unlock();mode='play';auto=watch;$('menu').hidden=true;document.querySelector('footer').hidden=true
+ audio.unlock();mode='play';auto=watch;last=-1;$('menu').hidden=true;document.querySelector('footer').hidden=true
  $('hud').hidden=auto;next=now
  shots.forEach(s=>remove(s.mesh));shots.length=0
 }
@@ -82,12 +91,18 @@ canvas.onpointercancel=()=>{pointers.clear();held=null;orbit=false}
 function frame(ms){
  now=ms/1000
  camera.rotation.y=yaw
- if(mode==='menu'&&now>=next){
+ if(mode==='rescue'&&now>=finish){mode='name';morph(reduced.checked);finish=now+3.2}
+ if(mode==='name'&&now>=finish){
+ mode='end';$('menu').hidden=false
+ $('actions').innerHTML='<div id="ending">Todo dagundong, walang masasaktan.</div><button id="start">Play again</button>'
+ $('start').onclick=()=>location.reload()
+ }
+ if((mode==='menu'||mode==='end')&&now>=next){
  const side=last===-2?-1:1;last=side===1?-2:-1
  burst(last,point(.5+side*.35,.27+R()*.12),Math.min(19,camera.aspect*20))
  next=now+(reduced.checked?4:1.05)
  }
- if(auto&&now>=next){select((choice+1)%names.length);fire(.22+.56*R(),.55,.85)}
+ if(mode==='play'&&auto&&now>=next){select(points===8?7:Math.floor(points)%7);fire(.22+.56*R(),.55,.85)}
  $('target').hidden=held===null
  if(held!==null)$('target').style.cssText='left:'+aim[0]*100+'%;top:'+aim[1]*100+'%;transform:translate(-50%,-50%) scale('+(1+Math.min(1,now-held))+')'
  for(let i=shots.length-1;i>=0;i--){

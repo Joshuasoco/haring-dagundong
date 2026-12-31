@@ -39,3 +39,12 @@ export function boom(k,pos){
  if(!k)for(let i=0;i<5;i++)note('noise',1650,0,.27,.74,t+.18*i,pan)
  if(k===1)for(let i=0;i<5;i++)note('sine',880+i*220,870+i*220,.8,.07,t+i*.1,pan)
 }
+export function signature(k){
+ const n=(wave,f,end,d,v,t)=>note(wave,f,end,d,v,t+.19)
+ if(k===2)for(let i=0;i<9;i++)n('sine',1450-i*96,1350-i*96,1,.06,i*.12)
+ if(k===3)for(const t of [.33,.65])for(const f of [330,415])n('sawtooth',f,f*.97,.31,.085,t)
+ if(k===4)for(let j=0;j<3;j++)n('noise',1100,0,.72,.55,j*.48)
+ if(k===5)for(let i=0;i<9;i++)n('triangle',460+i*100,290,.25,.16,.08*i)
+ if(k===6)for(let j=0;j<7;j++)n('noise',720,0,1,.66,j*.23)
+ if(k===7)for(const f of [196,294,392,494,587,784])n('triangle',f,f,2,.19,(f-196)/560)
+}
