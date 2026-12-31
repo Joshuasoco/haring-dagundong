@@ -1,3 +1,4 @@
+import {town,texture} from './town'
 import {morph} from './morph'
 import './style.css'
 import * as T from 'three'
@@ -11,6 +12,15 @@ function fail(){
 canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail()})
 if(!canvas.getContext('webgl2')){fail();throw Error('WebGL2 unavailable')}
 const renderer=new T.WebGLRenderer({canvas}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,550)
+const lightTown=town(scene)
+const moon=new T.Sprite(new T.SpriteMaterial({fog:false,map:texture(512,g=>{
+ const halo=g.createRadialGradient(256,256,48,256,256,256)
+ halo.addColorStop(0,'#b9dfff77');halo.addColorStop(1,'#8aafff00')
+ g.fillStyle=halo;g.fillRect(0,0,512,512)
+ g.beginPath();g.arc(256,256,67,0,7);g.fillStyle='#fff5dd';g.fill();g.clip()
+ for(let i=0;i<280;i++){g.beginPath();g.arc(180+R()*150,180+R()*150,R()**3*18,0,7);g.fillStyle='#817b990f';g.fill()}
+}),depthWrite:false,transparent:true}))
+moon.scale.setScalar(69);scene.add(moon)
 const sky=document.createElement('canvas');sky.width=2048;sky.height=1200
 const pen=sky.getContext('2d'),gradient=pen.createLinearGradient(0,0,0,1200)
 ;['#03061b','#10194a','#543867','#17152e'].forEach((c,i)=>gradient.addColorStop([0,.43,.77,1][i],c))
@@ -35,7 +45,7 @@ function point(x,y,d=66){
 }
 function burst(k,pos,size){
  const mesh=shell(k,6500,size);mesh.position.copy(pos);scene.add(mesh)
- shots.push({mesh,start:now,k})
+ mesh.rotation.y=yaw;mesh.rotation.x=.16;shots.push({mesh,start:now,k,color:colors[k]||colors[0]})
  if(k>=0)audio.signature(k)
  if(k>=0)audio.boom(k,pos.clone().sub(camera.position))
 }
@@ -91,6 +101,7 @@ canvas.onpointercancel=()=>{pointers.clear();held=null;orbit=false}
 function frame(ms){
  now=ms/1000
  camera.rotation.y=yaw
+ camera.position.z=mode==="menu"&&!reduced.checked?20+Math.sin(now*.19)*1.7:20
  if(mode==='rescue'&&now>=finish){mode='name';morph(reduced.checked);finish=now+3.2}
  if(mode==='name'&&now>=finish){
  mode='end';$('menu').hidden=false
@@ -120,6 +131,8 @@ function frame(ms){
  mesh.material.uniforms.age.value=t;mesh.material.uniforms.px.value=renderer.getPixelRatio()*(innerWidth<600?.7:1)
  }
  }
+ moon.position.copy(point(.71,.155,183))
+ lightTown(shots,now,reduced.checked)
  renderer.render(scene,camera)
  requestAnimationFrame(frame)
 }

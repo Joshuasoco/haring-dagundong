@@ -36,3 +36,4 @@ progress#meter{display:block;width:100%;margin:5px 0 0;height:7px}
 @media(max-width:790px){#bar{display:grid;grid-template-columns:repeat(4,1fr);width:min(98vw,460px);pointer-events:auto}#bar button{padding:0 1px;font-size:clamp(10px,2.85vw,12px)}}
 #legend{font: min(9vw,11vh) 'Noto Sans Tagalog';color:var(--gold);top:40%;position:fixed;left:0;width:100%;text-align:center;text-shadow:0 0 20px #fd941d}
 #ending{color:white;margin:18px auto}
+footer{width:max-content;left:50%;transform:translateX(-50%);padding:7px 12px;background:#050920ce;border-radius:8px}
