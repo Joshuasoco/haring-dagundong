@@ -1,0 +1,113 @@
+import './style.css'
+import * as T from 'three'
+import {shell,names,colors} from './fire'
+import * as audio from './sound'
+const $=id=>document.getElementById(id),canvas=$('world'),R=Math.random
+function fail(){
+ $('loading').style.display='grid'
+ $('loading').innerHTML='The plaza needs WebGL 2. Enable graphics acceleration or try another browser.<button onclick="location.reload()">Try again</button>'
+}
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fail()})
+if(!canvas.getContext('webgl2')){fail();throw Error('WebGL2 unavailable')}
+const renderer=new T.WebGLRenderer({canvas}),scene=new T.Scene(),camera=new T.PerspectiveCamera(60,1,.1,550)
+const sky=document.createElement('canvas');sky.width=2048;sky.height=1200
+const pen=sky.getContext('2d'),gradient=pen.createLinearGradient(0,0,0,1200)
+;['#03061b','#10194a','#543867','#17152e'].forEach((c,i)=>gradient.addColorStop([0,.43,.77,1][i],c))
+pen.fillStyle=gradient;pen.fillRect(0,0,2048,1200)
+for(let i=0;i<2500;i++){
+ pen.fillStyle='rgba(212,229,255,'+R()*.76+')';pen.beginPath();pen.arc(R()*2048,R()*950,.25+R()**5*1.55,0,7);pen.fill()
+}
+scene.background=new T.CanvasTexture(sky);scene.background.colorSpace=T.SRGBColorSpace
+camera.position.set(0,3,20);camera.rotation.order='YXZ';camera.rotation.x=.27
+let now=0,mode='menu',auto=false,choice=0,points=0,last=-1,next=0,held=null,orbit=false,yaw=0,lastX=0
+const shots=[],pointers=new Set()
+const reduced=$('reduce');reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
+function resize(){
+ camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix()
+ renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(innerWidth,innerHeight,false)
+}
+onresize=resize;resize()
+function point(x,y,d=66){
+ return new T.Vector3((2*x-1)*d*.577*camera.aspect,(1-2*y)*d*.577,-d).applyQuaternion(camera.quaternion).add(camera.position)
+}
+function burst(k,pos,size){
+ const mesh=shell(k,6500,size);mesh.position.copy(pos);scene.add(mesh)
+ shots.push({mesh,start:now,k})
+ if(k>=0)audio.boom(k,pos.clone().sub(camera.position))
+}
+function remove(mesh){scene.remove(mesh);mesh.geometry.dispose();mesh.material.dispose()}
+function fire(x,y,q){
+ const k=choice
+ const pos=point(.5+(x-.5)*.72,.23+.32*y-.09*q)
+ const mesh=new T.Points(new T.BufferGeometry(),new T.PointsMaterial({color:0xffca65,size:.24,blending:T.AdditiveBlending}))
+ const coords=new Float32Array(300*3)
+ mesh.geometry.setAttribute('position',new T.BufferAttribute(coords,3));mesh.frustumCulled=false
+ scene.add(mesh);shots.push({mesh,k,start:now,pos,size:(12+q*7)*Math.min(1,camera.aspect*1.3)})
+ audio.launch()
+ points=Math.min(8,points+(last===k?.65:1));last=k;$('meter').value=points
+ next=now+(auto?3.4:.58)
+}
+function select(k){
+ if(k<0||k>=names.length)return
+ choice=k;Array.from($('bar').children).forEach((b,i)=>b.classList.toggle('on',i===k))
+}
+names.forEach((n,k)=>{let b=document.createElement('button');b.textContent=n;b.onclick=()=>select(k);$('bar').append(b)})
+select(0)
+$('mute').onclick=()=>audio.mute($('mute').classList.toggle('on'))
+function start(watch){
+ audio.unlock();mode='play';auto=watch;$('menu').hidden=true;document.querySelector('footer').hidden=true
+ $('hud').hidden=auto;next=now
+ shots.forEach(s=>remove(s.mesh));shots.length=0
+}
+$('start').onclick=()=>start(false);$('show').onclick=()=>start(true)
+onkeydown=e=>{if(+e.key)select(+e.key-1)}
+canvas.oncontextmenu=e=>e.preventDefault()
+canvas.onpointerdown=e=>{
+ if(mode!=='play'||auto)return
+ canvas.setPointerCapture(e.pointerId);pointers.add(e.pointerId)
+ orbit=e.button===2||pointers.size>1;lastX=e.clientX
+ held=orbit?null:now;canvas.onpointermove(e)
+}
+let aim=[.5,.35]
+canvas.onpointermove=e=>{
+ if(orbit){yaw-=(e.clientX-lastX)*.004;lastX=e.clientX}
+ else aim=[e.clientX/innerWidth,e.clientY/innerHeight]
+}
+canvas.onpointerup=e=>{
+ pointers.delete(e.pointerId)
+ if(held!==null&&now>=next)fire(...aim,Math.min(1,now-held))
+ held=null;if(!pointers.size)orbit=false
+}
+canvas.onpointercancel=()=>{pointers.clear();held=null;orbit=false}
+function frame(ms){
+ now=ms/1000
+ camera.rotation.y=yaw
+ if(mode==='menu'&&now>=next){
+ const side=last===-2?-1:1;last=side===1?-2:-1
+ burst(last,point(.5+side*.35,.27+R()*.12),Math.min(19,camera.aspect*20))
+ next=now+(reduced.checked?4:1.05)
+ }
+ if(auto&&now>=next){select((choice+1)%names.length);fire(.22+.56*R(),.55,.85)}
+ $('target').hidden=held===null
+ if(held!==null)$('target').style.cssText='left:'+aim[0]*100+'%;top:'+aim[1]*100+'%;transform:translate(-50%,-50%) scale('+(1+Math.min(1,now-held))+')'
+ for(let i=shots.length-1;i>=0;i--){
+ const {mesh,k,start,pos,size}=shots[i],t=now-start
+ if(t>(pos?.91:3.7)){
+ remove(mesh);shots.splice(i,1);if(pos)burst(k,pos,size)
+ }else if(pos){
+ const buf=mesh.geometry.attributes.position
+ for(let j=0;j<buf.count;j++){
+ const u=Math.max(0,(t-j*.00084)/.91),r=.23*j/buf.count
+ buf.setXYZ(j,pos.x*u+r*(R()-.5),1+(pos.y-1)*u+Math.sin(u*Math.PI)*4,pos.z*u+r*(R()-.5))
+ }
+ buf.needsUpdate=true
+ }else{
+ mesh.material.uniforms.age.value=t;mesh.material.uniforms.px.value=renderer.getPixelRatio()*(innerWidth<600?.7:1)
+ }
+ }
+ renderer.render(scene,camera)
+ requestAnimationFrame(frame)
+}
+$('loading').querySelector('progress').value=80
+document.fonts.ready.then(()=>{$('loading').style.display='none'})
+requestAnimationFrame(frame)
