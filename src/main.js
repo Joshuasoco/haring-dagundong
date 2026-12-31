@@ -99,6 +99,7 @@ let now = 0,
   held = null,
   orbit = false,
   yaw = 0;
+const moonHeight = 0.39;
 let eclipseSpeed = 1,
   finish = 0,
   eclipse = -1,
@@ -237,7 +238,7 @@ function fire(x, y, q) {
   const margin = Math.min(0.32, 0.24 / camera.aspect);
   const pos =
     k === 7
-      ? point(0.5, 0.36)
+      ? point(0.5, moonHeight)
       : point(
           margin + T.MathUtils.clamp(x, 0, 1) * (1 - 2 * margin),
           0.267 + 0.215 * T.MathUtils.clamp(y, 0, 1) - 0.052 * q,
@@ -501,6 +502,19 @@ function frame(ms) {
     2.88 + narrow * 0.86,
     20 - 3.5 * push + narrow * 10 + 18 * (Math.cos(angle) - 1),
   );
+  // One distant gold shell lights the profile without awarding another marker.
+  if (
+    mode === "eclipse" &&
+    !reduced.checked &&
+    swallowed >= 4.17 &&
+    swallowed - dt * eclipseSpeed < 4.17
+  ) {
+    burst(
+      0,
+      point(0.8, 0.235 + 0.33 * narrow, 83),
+      Math.min(17, camera.aspect * 16),
+    );
+  }
   if (mode === "rescue" && now >= finish) {
     mode = "name";
     $("menu").style.visibility = "hidden";
@@ -577,7 +591,7 @@ function frame(ms) {
   }
   weave();
   const mx = 0.5,
-    my = 0.23 + 0.13 * center;
+    my = T.MathUtils.lerp(0.23, moonHeight, center);
   moon.position.copy(point(mx, my, 183));
   moon.visible = swallowed < bite + 0.32 || free > 0.18;
   const size =

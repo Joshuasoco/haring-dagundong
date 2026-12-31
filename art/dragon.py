@@ -197,8 +197,8 @@ for s in (-1, 1):
     # Slit pupil sits below a hooded lid.
     oval(ink, -0.1, 2.27, 4.05 * s, 2.72, 1.62, 0.93, -0.34)
     oval("ff9b12", 0.17, 2.21, 4.84 * s, 1.56, 0.86, 0.51, -0.36, 2)
-    oval(ink, 0.58, 2.1, 5.29 * s, 0.27, 0.79, 0.17, 0.12)
-    oval("fff5bc", 0.94, 2.38, 5.38 * s, 0.2, 0.19, 0.11, 0, 2)
+    oval(ink, 0.58, 2.1, 5.29 * s, 0.34, 0.82, 0.21, 0.12)
+    oval("fff5bc", 0.94, 2.38, 5.38 * s, 0.25, 0.22, 0.16, 0, 0)
 
     def side(col, pts, **kw):
         form(col, [(x, y, z * s, r) for x, y, z, r in pts], **kw)
@@ -259,7 +259,7 @@ for s in (-1, 1):
     h = 1 if s < 0 else -1
 
     def horn(pts, **kw):
-        side(ivory, [(x, y + 0.37 * max(0, -x - 4), z, r) for x, y, z, r in pts], **kw)
+        side(ivory, [(x, y + 0.46 * max(0, -x - 4), z, r) for x, y, z, r in pts], **kw)
 
     horn(
         [
@@ -289,33 +289,98 @@ for s in (-1, 1):
         [(-3.7, 5.65, 2.6, 1.42), (-4.4, 6.3, 2.8, 1.36), (-4.6, 6.4, 3, 1.14)],
         finish=1,
     )
-    # Ribbons of hair swept around the ear and down to the throat.
-    for i in range(23):
-        a = i * 0.139 + 0.08
-        x, y = -cos(a) * 3 - 4, 4.3 * sin(a + pi / 2)
-        z = 2.4 + 1.02 * sin(a)
-        end = -rng.uniform(13, 22)
-        lift = cos(a) * rng.uniform(6, 9)
-        knots = [
-            (x, y, z, 0.22),
-            (-8, y * 1.25, z + 0.4, rng.uniform(0.67, 1.46)),
-            (-11, lift * 0.87, z + 1, 0.81),
-            (end * 0.81, lift - 0.9, z + 0.6, 0.45),
-            (end, lift + rng.uniform(0.5, 3.8), z, 0),
-        ]
+    # Curved locks with fine guard hairs. Keep the tips separated in profile.
+    for i in range(20):
+        a = i / 19
+        y = 4.6 - 9.1 * a
+        span = rng.uniform(13, 19) + 2 * sin(pi * a)
+        wave = rng.uniform(-0.75, 0.75)
+        width = rng.uniform(0.77, 1.31)
+        z = 2.28 + 1.34 * sin(pi * a) + rng.uniform(-0.47, 0.47)
+
+        def lock(offset, thickness):
+            pts = []
+            for k in range(9):
+                u = k / 8
+                fan = (1 - 2 * a) * sin(pi * 0.72 * u) * 4.7
+                curl = (1.3 + wave) * sin(2 * pi * u + 3.6 * a) * u + 2.8 * u**5
+                height = y + fan + curl + offset * (0.25 + u)
+                length = span * (1 + 0.11 * offset)
+                r = width * thickness * (sin(pi * u) ** 0.72) * (1 - 0.55 * u)
+                pts.append(
+                    (
+                        -3.3 - length * u,
+                        height,
+                        z + sin(pi * u) * 1.43 + abs(offset) * 0.35,
+                        r,
+                    )
+                )
+            return pts
+
         side(
-            [ruby, "712336", "d0582c", "9c2b26"][i % 4],
-            knots,
+            ["9b2423", "601733", "cf4221", "852136"][i % 4],
+            lock(0, 1),
             bone="Frill",
             depth=0.64,
-            sides=7,
+            sides=8,
+            steps=2,
+            finish=3,
         )
+        for offset in (-0.68, 0.56):
+            pts = lock(offset, 0.106)
+            side(
+                "ed9341" if i % 3 == 0 else "ef5726",
+                [(x, y, z + 3.1 * r, r) for x, y, z, r in pts],
+                bone="Frill",
+                sides=4,
+                steps=2,
+                finish=3,
+            )
+    # Gilded scallops and luminous flecks follow the cheek plates.
+    for i in range(4):
+        y = 0.58 - i * 1.21
         side(
-            "f09a55",
-            [(x, y + 0.22 * r, z + r * 0.64, r * 0.094) for x, y, z, r in knots],
-            bone="Frill",
-            sides=5,
+            brass,
+            [
+                (-1.7 - i * 0.24, y - 0.33, 4.94, 0),
+                (-3, y - 0.8, 5.1, 0.108),
+                (-6, y - 0.36, 4.95, 0.15),
+                (-9 - i * 0.8, y + 1.28 - i * 0.55, 4.35, 0),
+            ],
+            finish=1,
         )
+        for j in range(3):
+            oval(
+                "aaf1c8",
+                -3.5 - j * 1.13,
+                y - 0.26 + 0.16 * j,
+                5.11 * s,
+                0.26 - 0.045 * j,
+                0.116,
+                0.14,
+                0.18,
+                1,
+            )
+    side(
+        ivory,
+        [
+            (1.8, 1.3, 4.11, 0),
+            (0.2, 1.1, 4.86, 0.128),
+            (-1.65, 1.66, 5.25, 0.14),
+            (-4, 3.16, 4.92, 0),
+        ],
+        finish=1,
+    )
+    side(
+        brass,
+        [
+            (-2, 4.74, 4.96, 0),
+            (-4, 5.31, 4.69, 0.26),
+            (-6, 6.67, 4.51, 0.12),
+            (-7, 8, 4, 0),
+        ],
+        finish=1,
+    )
     side(
         brass,
         [
@@ -375,12 +440,12 @@ form(
     bone="spine",
     sides=18,
 )
-for i in range(34):
-    u = i / 34
+for i in range(44):
+    u = i / 44
     x = -4 - 84 * u
     r = radius(u)
-    for j in range(14):
-        a = 2 * pi * (j + (i % 2) * 0.5) / 14
+    for j in range(18):
+        a = 2 * pi * (j + (i % 2) * 0.5) / 18
         color = (
             "c9955a" if cos(a) < -0.74 else [jade, "176769", "235563", sea][(i + j) % 4]
         )
@@ -388,20 +453,21 @@ for i in range(34):
         base = len(V)
         for dx, span, bulge in [
             (1.8, 0.06, 0.93),
-            (0.42, 0.31, 1.07),
-            (-1.14, 0.28, 1.1),
-            (-3.4, 0.01, 1.12),
+            (0.42, 0.26, 1.055),
+            (-1, 0.21, 1.11),
+            (-2.4, 0.085, 1.13),
+            (-2.65, 0.01, 1.105),
         ]:
             for k in range(5):
                 b = a + span * (k - 2) / 2
                 size = radius(min(1, u - dx / 84)) * (bulge - 0.026 * abs(k - 2))
                 vertex(
                     Vector((x + dx, size * cos(b), size * sin(b))),
-                    color,
+                    ("81ddc5" if cos(a) > -0.74 else "f1d79e") if dx < -2.3 else color,
                     (1.45 - 0.32 * abs(k - 2)) * (0.8 if dx > 0 else 1.14),
                     "spine",
                 )
-        for row in range(3):
+        for row in range(4):
             for k in range(4):
                 n = base + row * 5 + k
                 F.append((n, n + 5, n + 6, n + 1))
@@ -453,7 +519,12 @@ for name, weights in groups.items():
 attr = mesh.color_attributes.new(name="Pigment", type="FLOAT_COLOR", domain="POINT")
 for i, c in enumerate(colors):
     attr.data[i].color = c
-for name, m, r in [("Scales", 0.2, 0.43), ("Gilt", 0.64, 0.3), ("Iris", 0, 0.24)]:
+for name, m, r in [
+    ("Scales", 0.2, 0.43),
+    ("Gilt", 0.64, 0.3),
+    ("Iris", 0, 0.24),
+    ("Mane", 0.18, 0.35),
+]:
     mat = bpy.data.materials.new(name)
     mat.use_nodes = True
     nodes = mat.node_tree.nodes

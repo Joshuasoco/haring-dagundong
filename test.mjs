@@ -68,10 +68,11 @@ for (const joint of [
   ...Array.from({ length: 22 }, (_, i) => "Vertebra" + i),
 ])
   assert(dragon.getObjectByName(joint)?.isBone, joint);
-let iris = false;
+const finishes = new Set();
 dragon.traverse((mesh) => {
   if (!mesh.isSkinnedMesh) return;
   assert(mesh.geometry.hasAttribute("color"));
-  iris ||= mesh.material.name === "Iris";
+  finishes.add(mesh.material.name);
 });
-assert(iris);
+for (const name of ["Iris", "Mane", "Gilt", "Scales"])
+  assert(finishes.has(name), name);
