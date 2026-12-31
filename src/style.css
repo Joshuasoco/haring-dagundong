@@ -37,3 +37,4 @@ progress#meter{display:block;width:100%;margin:5px 0 0;height:7px}
 #legend{font: min(9vw,11vh) 'Noto Sans Tagalog';color:var(--gold);top:40%;position:fixed;left:0;width:100%;text-align:center;text-shadow:0 0 20px #fd941d}
 #ending{color:white;margin:18px auto}
 footer{width:max-content;left:50%;transform:translateX(-50%);padding:7px 12px;background:#050920ce;border-radius:8px}
+#story{pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:10%;width:max-content;max-width:94%;font:800 clamp(16px,3vw,36px) Cinzel;text-align:center;text-shadow:0 0 12px black;color:var(--gold);background:#080d20d6;padding:.3em .7em;border-radius:12px}

@@ -3,7 +3,7 @@ export function unlock(){
  if(ctx)return ctx.resume()
  ctx=new AudioContext()
  out=ctx.createGain();fx=ctx.createGain()
- const compressor=ctx.createDynamicsCompressor()
+ music=ctx.createGain();music.connect(out);out.gain.value=.68;music.gain.value=.65;const compressor=ctx.createDynamicsCompressor()
  fx.connect(out).connect(compressor).connect(ctx.destination)
  noise=ctx.createBuffer(1,ctx.sampleRate*2,ctx.sampleRate)
  const data=noise.getChannelData(0)
@@ -36,7 +36,7 @@ export function boom(k,pos){
  note('noise',460,0,1.4,1.3*vol,delay,pan)
  }
  for(let i=0;i<30;i++)note('noise',5800,0,.09,.11,t+.25+Math.random()*1.5,pan)
- if(!k)for(let i=0;i<5;i++)note('noise',1650,0,.27,.74,t+.18*i,pan)
+ if(!k)for(let i=0;i<5;i++)note('noise',1650,0,.36,.48,t+.18*i,pan)
  if(k===1)for(let i=0;i<5;i++)note('sine',880+i*220,870+i*220,.8,.07,t+i*.1,pan)
 }
 export function signature(k){
@@ -47,4 +47,36 @@ export function signature(k){
  if(k===5)for(let i=0;i<9;i++)n('triangle',460+i*100,290,.25,.16,.08*i)
  if(k===6)for(let j=0;j<7;j++)n('noise',720,0,1,.66,j*.23)
  if(k===7)for(const f of [196,294,392,494,587,784])n('triangle',f,f,2,.19,(f-196)/560)
+}
+let music,beat=0,clock=0
+export function mix(m,s){if(ctx){music.gain.value=m;fx.gain.value=s}}
+export function fuse(){
+ for(let i=0;i<16;i++)note('noise',6700,0,.76,.052,i*.18)
+ for(let i=0;i<62;i++)note('noise',8500,0,.07,.075,Math.random()*3)
+}
+export function score(){
+ if(!ctx||ctx.state!=='running')return
+ const time=ctx.currentTime
+ if(clock>time+.1)return
+ clock=Math.max(time,clock)
+ const j=beat%32,root=[50,55,47,45][Math.floor(j/8)]
+ function pluck(key,v,len){
+ const f=440*2**((key-69)/12)
+ for(const [multiple,level] of [[1,1],[1.005,.53],[2,.29],[3,.13]])note('sine',f*multiple,f*multiple*.998,len,v*level,clock-time,music)
+ }
+ if(j%4===0)pluck(root-12,.093,.78)
+ if(j%4===2)for(const n of [0,root===47?3:4,7])pluck(root+n,.036,.41)
+ const line=[74,78,81,78,76,74,69,73,71,74,79,78,76,71,69,67,66,71,74,78,81,83,78,74,73,76,81,79,76,73,69,76]
+ if(j%8!==5)pluck(line[j],.05,.61)
+ if(j%16===0)note('noise',3600,0,1.9,.032,clock-time)
+ if(j%8===3)note('sine',3810,3690,.14,.013,clock-time)
+ clock+=.163;beat++
+}
+export function crowd(){
+ for(let i=0;i<32;i++){
+ const f=260+Math.random()*400,t=Math.random()*.85
+ note('triangle',f,f*1.55,1.65,.025,t)
+ note('noise',1700,0,2,.055,t)
+ }
+ for(const t of [.18,.55,1.25])for(const f of [395,523])note('sawtooth',f*.93,f,.45,.044,t)
 }

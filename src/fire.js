@@ -43,10 +43,10 @@ function sample(k,i){
  }
  if(k===7){
  const n=i%12,b=(n+t)*tau/12
- if(i%5===0)return [.68*C(a),-.37-R()*.14,.68*S(a),gold,0]
+ if(i%5===0)return [.68*C(a),-.32-R()*.11,.68*S(a),gold,0]
  if(i%7===0)return [.67*C(a),-.45-R()*1.2,.67*S(a),gold,2]
  const h=n%2?t:1-t
- return [(.66+h*.18)*C(b),-.28+.86*h,(.66+h*.18)*S(b),i%4?gold:0xff6826,1]
+ return [(.66+h*.18)*C(b),-.29+(.68-.22*S(b))*h,(.66+h*.18)*S(b),i%4?gold:0xff6826,1]
  }
  const n=i%128,h=1-2*(n+.5)/128,r=Math.sqrt(1-h*h),b=n*2.39996
  return [r*C(b),h,r*S(b),i%7?k===-2?0xff344e:gold:cream,0]
@@ -91,7 +91,7 @@ export function shell(k,count,size){
  if(kind==4.){if(data.z>0.)p.y+=abs(p.x)*.35*sin(t*6.);p.y+=.1*t;}
  if(kind==5.){amp*=smoothstep(0.,.1,t-.38*(p.x+1.));p.y+=sin(t*5.+p.x*6.)*.05;}
  if(kind==6.){if(data.z>0.){float v=fract(a+t*.73);p.x*=v;p.y=.17+2.55*v-2.2*v*v;}else p.y+=.04*sin(17.*t+a*6.);}
- if(kind==7.){float b1=t*.53;p.xz=mat2(cos(b1),sin(b1),-sin(b1),cos(b1))*p.xz;p.y+=.29*p.z;if(data.z>1.){p.y=-.41-1.3*fract(a+.6*t);amp*=smoothstep(.55,1.6,t);}}
+ if(kind==7.){float b1=t*.53;p.xz=mat2(cos(b1),sin(b1),-sin(b1),cos(b1))*p.xz;p.y+=.16*p.z;if(data.z>1.){p.y=-.41-1.3*fract(a+.6*t);amp*=smoothstep(.55,1.6,t);}}
  float u=max(0.,t-1.95-.42*b);
  p*=1.-exp(-8.*max(0.,t));
  p+=vec3(.12+.22*sin(b*75.),-.4*u-.26*a,cos(a*28.)*.22)*u;

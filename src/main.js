@@ -1,3 +1,4 @@
+import {cracker,serpent} from './story'
 import {town,texture} from './town'
 import {morph} from './morph'
 import './style.css'
@@ -31,7 +32,8 @@ for(let i=0;i<2500;i++){
 scene.background=new T.CanvasTexture(sky);scene.background.colorSpace=T.SRGBColorSpace
 camera.position.set(0,3,20);camera.rotation.order='YXZ';camera.rotation.x=.27
 let now=0,mode='menu',auto=false,choice=0,points=0,last=-1,next=0,held=null,orbit=false,yaw=0,lastX=0
-let finish=0
+let finish=0,began=0,eclipse=-1,escape=-1
+const hero=cracker(scene),dragon=serpent(scene),story=$('story')
 document.fonts.load('30px "Noto Sans Tagalog"','ᜑᜇᜒᜅ᜔')
 const shots=[],pointers=new Set()
 const reduced=$('reduce');reduced.checked=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -59,8 +61,9 @@ function fire(x,y,q){
  scene.add(mesh);shots.push({mesh,k,start:now,pos,size:(12+q*7)*Math.min(1,camera.aspect*1.3)})
  audio.launch()
  points=Math.min(8,points+(last===k?.65:1));last=k;$('meter').value=points
- if(k===7){mode='rescue';finish=now+3.6;$('hud').hidden=true}
+ if(k===7){escape=now+.95;mode='rescue';finish=now+3.6;$('hud').hidden=true}
  else if(points===8){
+ eclipse=now+2;mode='eclipse';$('hud').hidden=true;
  $('bar').lastChild.disabled=false;select(7)
  $('hint').textContent='Korona unlocked · Launch to rescue the moon'
  }
@@ -74,8 +77,8 @@ names.forEach((n,k)=>{let b=document.createElement('button');b.disabled=k===7;b.
 select(0)
 $('mute').onclick=()=>audio.mute($('mute').classList.toggle('on'))
 function start(watch){
- audio.unlock();mode='play';auto=watch;last=-1;$('menu').hidden=true;document.querySelector('footer').hidden=true
- $('hud').hidden=auto;next=now
+ audio.unlock();audio.fuse();began=now;mode='intro';auto=watch;last=-1;$('menu').hidden=true;document.querySelector('footer').hidden=true
+ $('hud').hidden=true;next=now
  shots.forEach(s=>remove(s.mesh));shots.length=0
 }
 $('start').onclick=()=>start(false);$('show').onclick=()=>start(true)
@@ -100,8 +103,27 @@ canvas.onpointerup=e=>{
 canvas.onpointercancel=()=>{pointers.clear();held=null;orbit=false}
 function frame(ms){
  now=ms/1000
+ const elapsed=now-began
+ if(mode!=='menu')audio.score()
+ hero(mode==='intro'?elapsed:-1)
+ if(mode==='intro'&&elapsed>=3){
+ mode='reveal';burst(0,new T.Vector3(0,6,5),4.8);shots.at(-1).slow=true
+ }
+ if(mode==='reveal'&&elapsed>6.2){mode='play';$('hud').hidden=auto;next=now}
+ if(mode==='eclipse'&&now>=eclipse+3.1){mode='play';$('hud').hidden=auto;next=now+(auto?1.4:0)}
+ if(mode==='rescue'&&now>escape+.22&&now<escape+1&&!moon.visible)audio.crowd()
+ let message=''
+ if(mode==="intro")message='Hatinggabi · '+Math.ceil(3-elapsed)
+ if(mode==='reveal')message='Make noise to save the moon'
+ if(mode==='eclipse'&&now>eclipse)message='Bakunawa!'
+ if(auto&&mode==='play'&&points===8)message='Korona · Free the moon'
+ story.hidden=!message;story.textContent=message
+ const pull=reduced.checked&&elapsed>3?1:Math.min(1,Math.max(0,(elapsed-3)/2.65))
+ const progress=pull*pull*(3-2*pull)
+ camera.position.y=mode==='menu'?3:1.39+1.61*progress
+ camera.rotation.x=mode==='menu'?.27:.27*progress
  camera.rotation.y=yaw
- camera.position.z=mode==="menu"&&!reduced.checked?20+Math.sin(now*.19)*1.7:20
+ camera.position.z=mode==="menu"&&!reduced.checked?20+Math.sin(now*.19)*1.7:mode==="menu"?20:15.58+4.42*progress
  if(mode==='rescue'&&now>=finish){mode='name';morph(reduced.checked);finish=now+3.2}
  if(mode==='name'&&now>=finish){
  mode='end';$('menu').hidden=false
@@ -117,7 +139,7 @@ function frame(ms){
  $('target').hidden=held===null
  if(held!==null)$('target').style.cssText='left:'+aim[0]*100+'%;top:'+aim[1]*100+'%;transform:translate(-50%,-50%) scale('+(1+Math.min(1,now-held))+')'
  for(let i=shots.length-1;i>=0;i--){
- const {mesh,k,start,pos,size}=shots[i],t=now-start
+ const {mesh,k,start,pos,size}=shots[i],t=(now-start)*(shots[i].slow?.46:1)
  if(t>(pos?.91:3.7)){
  remove(mesh);shots.splice(i,1);if(pos)burst(k,pos,size)
  }else if(pos){
@@ -131,7 +153,14 @@ function frame(ms){
  mesh.material.uniforms.age.value=t;mesh.material.uniforms.px.value=renderer.getPixelRatio()*(innerWidth<600?.7:1)
  }
  }
- moon.position.copy(point(.71,.155,183))
+ const swallowed=eclipse<0?-1:now-eclipse,free=escape<0?-1:now-escape
+ const center=Math.min(1,Math.max(0,swallowed/1.8))*Math.max(0,1-Math.max(0,free-1)*.55)
+ const mx=.71-.21*center,my=.155+.146*center
+ moon.position.copy(point(mx,my,183))
+ moon.visible=swallowed<2.32||free>.22
+ const scale=Math.min(1,Math.max(.02,(2.48-swallowed)*4),1)
+ moon.scale.setScalar(69*(free>0?Math.min(1,free*3):scale))
+ dragon(swallowed,free,camera,point(mx,my,108))
  lightTown(shots,now,reduced.checked)
  renderer.render(scene,camera)
  requestAnimationFrame(frame)
