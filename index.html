@@ -1,19 +1,136 @@
-<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Haring Dagundong · King of the Rumble</title>
-<link rel="icon" href="data:,">
-<style>body{background:#090c24;color:ivory;margin:0}#loading{position:fixed;inset:0;display:grid;place-content:center;text-align:center;background:#090c24;z-index:10}progress{accent-color:#ffd98c;margin:15px auto}</style>
-</head><body>
-<div id="loading">Lighting the plaza…<progress value="15" max="100"></progress></div>
-<canvas id="world" aria-label="Fireworks over the plaza"></canvas>
-<main id="menu">
-<div class="sun"></div>
-<h1><small>Haring</small>Dagundong</h1>
-<div id="actions"><button id="start">Tap to start</button><button id="show"><svg viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z"/></svg> Watch the Show</button></div>
-</main>
-<footer>Flashing lights · <label><input type="checkbox" id="reduce"> Reduce effects</label></footer>
-<div id="story" hidden></div><nav><button id="mute" aria-label="Mute"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14"/></svg></button></nav>
-<section id="hud" hidden><header>DAGUNDONG <progress id="meter" max="8" value="0"></progress></header>
-<aside><div id="hint">Aim · Hold to charge · Release to launch</div><div id="bar"></div></aside></section>
-<div id="target" hidden></div>
-<script type="module" src="./src/main.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <meta
+      name="description"
+      content="Light up a Philippine plaza on New Year’s Eve. Launch eight signature fireworks and free the moon from Bakunawa."
+    />
+    <meta property="og:title" content="Haring Dagundong · King of the Rumble" />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:url"
+      content="https://joshuasoco.github.io/haring-dagundong/"
+    />
+    <meta
+      property="og:description"
+      content="A Filipino New Year’s Eve fireworks game. Can you save the moon?"
+    />
+    <meta
+      property="og:image"
+      content="https://joshuasoco.github.io/haring-dagundong/preview.jpg"
+    />
+    <meta
+      property="og:image:alt"
+      content="Gold and crimson fireworks over a Filipino plaza lit by parols"
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <title>Haring Dagundong · King of the Rumble</title>
+    <link rel="icon" href="data:," />
+    <style>
+      body {
+        background: #090c24;
+        color: ivory;
+        margin: 0;
+      }
+      #loading {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        background: #090c24;
+        z-index: 10;
+      }
+      progress {
+        accent-color: #ffd98c;
+        margin: 15px auto;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="loading">
+      Lighting the plaza…<progress value="15" max="100"></progress>
+    </div>
+    <canvas id="world" aria-label="Fireworks over the plaza"></canvas>
+    <main id="menu">
+      <div class="sun"></div>
+      <h1><small>Haring</small>Dagundong</h1>
+      <div id="actions">
+        <button id="start">Tap to start</button
+        ><button id="show">
+          <svg viewBox="0 0 24 24"><path d="M6 4L20 12 6 20Z" /></svg> Watch the
+          Show
+        </button>
+      </div>
+    </main>
+    <footer>
+      Flashing lights ·
+      <label><input type="checkbox" id="reduce" /> Reduce effects</label>
+    </footer>
+    <div id="story" hidden></div>
+    <nav>
+      <button id="mute" aria-label="Mute">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8 M19 5q7 7 0 14" />
+        </svg></button
+      ><button id="hide" aria-label="Toggle HUD" title="Toggle HUD (H)">
+        <svg viewBox="0 0 24 24">
+          <path d="M2 12Q12-2 22 12Q12 26 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+      </button>
+      <button id="settings" aria-label="Settings">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 6h6m4 0h8M3 12h12m4 0h2M3 18h2m4 0h12" />
+          <circle cx="11" cy="6" r="2" />
+          <circle cx="17" cy="12" r="2" />
+          <circle cx="7" cy="18" r="2" />
+        </svg>
+      </button>
+    </nav>
+    <dialog id="panel">
+      <form method="dialog">
+        <button aria-label="Close" id="close">×</button>
+        <h2>Settings</h2>
+        <label>Music <input id="music" type="range" value="65" /></label>
+        <label>Effects <input id="effects" type="range" value="85" /></label>
+        <label
+          >Quality
+          <select id="quality">
+            <option>Auto</option>
+            <option>Low</option>
+            <option>Medium</option>
+            <option>High</option>
+          </select></label
+        >
+        <label>Reduce effects <input id="less" type="checkbox" /></label>
+        <p>
+          Hold to charge, release to launch. Switch shells to fill the meter
+          faster. Use two fingers or right-drag to orbit.
+        </p>
+        <p>
+          1–8 select shells. H hides controls. Double-tap a corner to restore
+          them.
+        </p>
+        <button id="home" type="button">Return to title</button>
+      </form>
+    </dialog>
+
+    <section id="hud" hidden>
+      <header>
+        DAGUNDONG <progress id="meter" max="8" value="0"></progress>
+      </header>
+      <aside>
+        <div id="hint">Aim · Hold to charge · Release to launch</div>
+        <div id="bar"></div>
+      </aside>
+    </section>
+    <div id="target" hidden></div>
+    <script type="module" src="./src/load.js"></script>
+  </body>
+</html>

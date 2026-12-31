@@ -1,0 +1,42 @@
+# Haring Dagundong · King of the Rumble
+
+[Play on GitHub Pages](https://joshuasoco.github.io/haring-dagundong/)
+
+![A Philippine plaza lit by fireworks and parols](public/preview.jpg)
+
+It’s midnight in the Philippines. Make enough noise to bring Bakunawa out of the dark, then launch Korona to free the moon.
+
+**Flashing lights.** Select Reduce effects before starting for fewer sparks, lower light intensity, no camera shake, no heat distortion and a simpler finale. This starts enabled when the browser requests reduced motion. Fireworks remain visible.
+
+## Play
+
+- Choose Tap to start for manual control or Watch the Show for a hands-free run of about 43 seconds. Either gesture starts sound.
+- Aim in the scene. Hold for up to one second to increase altitude and size. Release to launch. Allow 0.58 seconds between launches.
+- Pick shells in the bottom bar or press 1–8. Changing shells adds one point. Consecutive repeats add 0.65 points. At eight points, watch the eclipse. Korona selects automatically. Fire once more to save the moon.
+- Right-drag or slide two fingers horizontally for a small orbit along the street. The camera stays within the plaza.
+- The speaker mutes all audio. Open settings for separate volume sliders and graphics quality. Press H or use the eye during play to hide the HUD. Press H again or double-tap a corner to bring it back. The finale title remains visible.
+- Use Play again to reset. A page reload also resets settings.
+
+## Develop and publish
+
+Use Node 24 and npm. Run these commands from the repository root.
+
+```sh
+npm ci
+npm test
+npm run dev
+```
+
+Visit the printed loopback URL. For the production version run `npm run build` and `npm run preview`. The build uses a relative base so dist works under a repository path. Serve over HTTP or HTTPS. Opening index.html directly from disk will fail.
+
+1. Push the repository including .github/workflows/pages.yml to GitHub on main.
+2. Under Settings → Pages choose GitHub Actions as the source. A push to main builds and publishes dist. Check the Pages run for the URL.
+3. If deploying a fork, update the absolute social metadata in index.html to the fork’s URL. Verify the game and preview.jpg in a clean browser session.
+
+## Implementation and checks
+
+Three.js WebGL2, custom GLSL and the Web Audio API run entirely in the browser. No runtime CDN or account is required. The three particle budgets are 20,000, 60,000 and 150,000, apportioned over seven concurrent bursts. Auto steps down when a three-second average falls below 49 desktop or 28 touch frames per second. Four pooled flash lights plus a fuse light and a directional key light illuminate the town. Wet cobbles approximate reflections using the viewing direction and active shell color. High adds multisampling, depth blur on the close-up and heat shimmer.
+
+The test command checks meter rules, cadence and finite particle attributes across presets. To check rendering, play the whole sequence, switch shells, rotate the device, try reduced effects and inspect the browser console. A physical mid-range phone is needed to confirm sustained mobile performance. The score uses synthesized doubled plucked strings and the crowd uses layered synthetic tones.
+
+See [credits](CREDITS.md) for licenses. The [contest caption](CAPTION.md) omits tags because none were supplied.
