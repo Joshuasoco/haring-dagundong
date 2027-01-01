@@ -513,3 +513,65 @@ body.showing #hud :is(header, aside) {
     font-size: 15px;
   }
 }
+#movement {
+  position: absolute;
+  left: 3vw;
+  bottom: max(16vh, 132px);
+  display: flex;
+  align-items: end;
+  gap: 12px;
+}
+#walk,
+#breath {
+  border: 1px solid #ffe1a363;
+  background: #080f23a8;
+  color: var(--gold);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+#walk {
+  width: 86px;
+  height: 86px;
+  cursor: grab;
+}
+#walk span {
+  background: #ffdf9924;
+  border: 1px solid #ffe1a378;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+#breath[aria-pressed="true"] {
+  color: var(--ink);
+  background: var(--gold);
+  box-shadow: 0 0 18px var(--level, 0px) #ffad4288;
+}
+body.showing #movement {
+  display: none;
+}
+@media (max-width: 850px) {
+  #movement {
+    bottom: max(23vh, 170px);
+    gap: 8px;
+  }
+  #walk {
+    width: 74px;
+    height: 74px;
+  }
+}
+@media (max-height: 510px) {
+  #movement {
+    bottom: 32%;
+    left: 2vw;
+    gap: 5px;
+  }
+  #walk {
+    width: 66px;
+    height: 66px;
+  }
+}

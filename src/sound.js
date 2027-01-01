@@ -165,3 +165,24 @@ export function pause(hidden) {
     else ctx.resume();
   }
 }
+
+// This graph has no output connection and never records samples.
+export function microphone(stream) {
+  const source = ctx.createMediaStreamSource(stream),
+    analyser = ctx.createAnalyser();
+  analyser.fftSize = 2048;
+  source.connect(analyser);
+  const data = new Float32Array(analyser.fftSize);
+  return {
+    level() {
+      analyser.getFloatTimeDomainData(data);
+      let power = 0;
+      for (const v of data) power += v * v;
+      return Math.sqrt(power / data.length);
+    },
+    stop() {
+      source.disconnect();
+      stream.getTracks().forEach((track) => track.stop());
+    },
+  };
+}

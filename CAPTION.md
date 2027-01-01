@@ -1,6 +1,6 @@
 Happy New Year! 🎆
 
-A serpent has swallowed the moon. Light up the night with eight fireworks, from a spinning star lantern to a sparkling jeepney, then launch the Crown to bring the moon back.
+Walk through a midnight plaza and blow into your microphone to launch a firework. Or tap the sky. Light up a star lantern, a sparkling jeepney and the Crown to free the moon from a dragon.
 
 All the sparkle. Everyone safe.
 

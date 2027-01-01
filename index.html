@@ -18,7 +18,7 @@
     />
     <meta
       property="og:description"
-      content="A Filipino New Year’s Eve fireworks game. Can you save the moon?"
+      content="Walk the plaza, blow to launch 3D fireworks and free the moon from a dragon."
     />
     <meta
       property="og:image"
@@ -26,7 +26,7 @@
     />
     <meta
       property="og:image:alt"
-      content="A star lantern and a jeepney drawn in fireworks above a Filipino plaza"
+      content="A first-person rocket launcher and a star-shaped firework in the plaza"
     />
     <meta name="twitter:card" content="summary_large_image" />
     <title>Happy New Year</title>
@@ -112,6 +112,9 @@
           right-drag to orbit.
         </p>
         <p>
+          Walk with WASD, arrow keys or the pad. Hold Space to charge and
+          release to launch. Enable the microphone and blow briefly to launch.
+          Sound is processed locally. Tap the microphone again to turn it off.
           1–8 select shells. H hides controls. Double-tap a corner to restore
           them.
         </p>
@@ -142,8 +145,36 @@
           <g id="marks"></g>
         </svg>
       </div>
+      <div id="movement">
+        <div
+          id="walk"
+          role="group"
+          aria-label="Drag to walk"
+          title="Drag to walk or use WASD"
+        >
+          <span
+            ><svg viewBox="0 0 24 24">
+              <path
+                d="M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3"
+              /></svg
+          ></span>
+        </div>
+        <button
+          id="breath"
+          aria-pressed="false"
+          aria-label="Enable microphone to blow a firework"
+          title="Blow to launch · Microphone stays on this device"
+        >
+          <svg viewBox="0 0 24 24">
+            <rect x="9" y="2" width="6" height="13" rx="3" />
+            <path d="M5 10a7 7 0 0 0 14 0M12 17v5M9 22h6" />
+          </svg>
+        </button>
+      </div>
       <aside>
-        <div id="hint">Hold the sky to charge · Release to launch</div>
+        <div id="hint">
+          WASD to walk · Hold to charge · Mic to blow
+        </div>
         <div id="bar" aria-label="Fireworks"></div>
         <div id="selected" aria-live="polite"></div>
       </aside>

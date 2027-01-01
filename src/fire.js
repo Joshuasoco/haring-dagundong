@@ -279,12 +279,26 @@ export function shell(k, count, size) {
  p+=vec3(.12+.22*sin(b*75.),-.4*u-.26*a,cos(a*28.)*.22)*u;
  amp*=smoothstep(0.,.33,t)*(1.-smoothstep(0.,1.15,u))*.54;
  }
+ // The outer sparks form a spherical shock front around the shaped core.
+ if(kind>=0. && data.y>.84){
+   float z=2.*fract(data.y*6.25)-1.;
+   float az=a*6.283185;
+   vec3 dir=vec3(sqrt(1.-z*z)*vec2(cos(az),sin(az)),z);
+   float flight=max(0.,t-.11*fract(a*39.));
+   p=dir*(1.-exp(-flight*3.4))*(1.12+.16*sin(az*18.));
+   p.y-=flight*flight*.24;
+   amp=(1.-smoothstep(.22,1.05,flight))*.68;
+ }else if(kind>0. && kind!=3. && kind!=7.){
+   p.z+=.085*sin(a*115.)+.08*cos(b*73.);
+   float turn=.34*sin(1.85*t);
+   p.xz=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p.xz;
+ }
  p.x+=.036*t*t;
  p+=.009*vec3(sin(a*144.),cos(b*77.),sin(b*92.));
  vec4 mv=modelViewMatrix*vec4(p*scale,1.);
  gl_Position=projectionMatrix*mv;
  gl_PointSize=px*(2.+4.*b)*clamp(65./-mv.z,.5,2.);
- light=tint*amp*(.72+.28*sin(age*15.+b*50.));
+ light=mix(tint,vec3(1.,.83,.48),.8*(1.-smoothstep(0.,.16,t)))*amp*(.72+.28*sin(age*15.+b*50.));
  }`,
     fragmentShader: `varying vec3 light;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(light*(exp(-d*d*5.)+1.8*exp(-d*d*34.)),1.);}`,
   });

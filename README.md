@@ -11,7 +11,9 @@ It’s midnight in the Philippines. Make enough noise to bring the moon serpent 
 ## Play
 
 - The plaza is playable immediately. Press the sky to begin, or select the play icon for a hands-free show of about 41 seconds. Select it again to take control. Sound starts with a gesture. Music is optional and starts at zero.
-- Aim in the scene. Hold for up to one second to increase altitude and size. Release to launch. Allow 0.58 seconds between launches.
+- Walk along the plaza with WASD, arrow keys or the round pad. Stay in the open lane between the buildings. You can keep moving while a rocket is in flight.
+- Tap the microphone to opt in. Wait for a quiet moment, then blow briefly near the mic. The browser checks sound levels locally and does not store or upload microphone audio. Loud background sounds can also launch a shell. Tap again to stop. Hiding controls, leaving the tab, playing the automatic show or reaching the eclipse switches it off.
+- Aim in the scene with a pointer or touch. You can also hold and release Space. Hold for up to one second to increase altitude and size. Release to launch. Allow 0.58 seconds between launches.
 - Pick shells in the bottom bar or press 1–8. Each full point sends a spark to one of eight markers around the moon. Changing shells adds one point. Consecutive repeats add 0.65 points. At eight points, watch the eclipse. The Crown selects automatically. Fire once more to save the moon.
 - Right-drag or slide two fingers horizontally for a small orbit along the street. The camera stays within the plaza.
 - The speaker mutes all audio. Open settings for separate volume sliders and graphics quality. Press H or use the eye during play to hide the HUD. Press H again or double-tap a corner to bring it back. The finale title remains visible.
@@ -39,6 +41,8 @@ The game ships with a compressed model library. Playing or building the site doe
 
 ```sh
 mkdir -p build-art
+blender --background --factory-startup --python-exit-code 1 --python art/rocket.py -- build-art/rocket
+cp build-art/rocket.glb public/rocket.glb
 blender --background --factory-startup --python-exit-code 1 --python art/plaza.py -- build-art/plaza
 npx --yes @gltf-transform/cli@4.5.1 meshopt build-art/plaza.glb public/plaza.glb
 blender --background --factory-startup --python-exit-code 1 --python art/dragon.py -- build-art/dragon

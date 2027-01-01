@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  breathGate,
   chargeMeter,
   full,
   launchInterval,
@@ -76,3 +77,22 @@ dragon.traverse((mesh) => {
 });
 for (const name of ["Iris", "Mane", "Gilt", "Scales"])
   assert(finishes.has(name), name);
+
+const detect = breathGate();
+function samples(volume, n) {
+  return Array.from({ length: n }, () => detect(volume, 0.02)).filter(Boolean)
+    .length;
+}
+assert.equal(samples(0.001, 30), 0);
+assert.equal(samples(0.15, 2), 0);
+assert.equal(samples(0.001, 25), 0);
+assert.equal(samples(0.11, 100), 1);
+assert.equal(samples(0.001, 25), 0);
+assert.equal(samples(0.11, 14), 1);
+const kit = await readFile(new URL("./public/rocket.glb", import.meta.url));
+const { scene: launcher } = await new GLTFLoader().parseAsync(
+  kit.buffer.slice(kit.byteOffset, kit.byteOffset + kit.byteLength),
+  "",
+);
+assert(launcher.getObjectByName("Socket"));
+assert(launcher.getObjectByName("Rocket").getObjectByProperty("isMesh", true));

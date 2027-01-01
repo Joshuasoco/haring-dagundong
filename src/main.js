@@ -1,5 +1,12 @@
 import { glyph } from "./glyphs";
-import { chargeMeter, particleBudget, launchInterval, full } from "./rules";
+import { player } from "./player";
+import {
+  breathGate,
+  chargeMeter,
+  particleBudget,
+  launchInterval,
+  full,
+} from "./rules";
 import { post } from "./post";
 import { serpent, bite } from "./story";
 import { town, texture, haze } from "./town";
@@ -15,10 +22,11 @@ const renderer = new T.WebGLRenderer({ canvas }),
   scene = new T.Scene(),
   camera = new T.PerspectiveCamera(60, 1, 0.1, 550);
 const paint = post(renderer, scene, camera);
-const [lightTown, soundsReady, dragon] = await Promise.all([
+const [lightTown, soundsReady, dragon, walker] = await Promise.all([
     town(scene),
     audio.preload().catch(() => false),
     serpent(scene),
+    player(scene),
   ]),
   smoke = haze(scene);
 if (!soundsReady) $("soundStatus").hidden = false;
@@ -110,6 +118,8 @@ const shots = [],
 const reduced = $("reduce");
 reduced.checked = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const mobile = matchMedia("(pointer:coarse)").matches;
+if (mobile)
+  $("hint").textContent = "Drag to walk · Tap the sky or enable the mic";
 const initial = mobile ? 1 : navigator.hardwareConcurrency >= 8 ? 2 : 1;
 let quality = initial,
   frames = 0,
@@ -233,8 +243,18 @@ function weave() {
     buf.needsUpdate = true;
   }
 }
+const exhaust = texture(64, (g) => {
+  const light = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+  light.addColorStop(0, "#ffffff");
+  light.addColorStop(0.24, "#ffdf93bd");
+  light.addColorStop(1, "#e85c1300");
+  g.fillStyle = light;
+  g.fillRect(0, 0, 64, 64);
+});
 function fire(x, y, q) {
   const k = choice;
+  if (mic) gate = breathGate();
+  const depth = auto ? 66 : 49 + 32 * q;
   const margin = Math.min(0.32, 0.24 / camera.aspect);
   const pos =
     k === 7
@@ -242,11 +262,15 @@ function fire(x, y, q) {
       : point(
           margin + T.MathUtils.clamp(x, 0, 1) * (1 - 2 * margin),
           0.267 + 0.215 * T.MathUtils.clamp(y, 0, 1) - 0.052 * q,
+          depth,
         );
   const mesh = new T.Points(
     new T.BufferGeometry(),
     new T.PointsMaterial({
-      color: 0xffca65,
+      color: 0xffce8a,
+      map: exhaust,
+      transparent: true,
+      depthWrite: false,
       size: 0.24,
       blending: T.AdditiveBlending,
     }),
@@ -259,12 +283,16 @@ function fire(x, y, q) {
   const repeated = last === k;
   points = chargeMeter(points, last, k);
   shots.push({
+    flight: walker.launch(now, auto, camera),
     award: Math.floor(points) > before ? before : null,
     mesh,
     k,
     start: now,
     pos,
-    size: (12 + q * 7) * Math.min(1, camera.aspect * 1.3),
+    size:
+      (k === 7 ? 1 : depth / 66) *
+      (12 + q * 7) *
+      Math.min(1, camera.aspect * 1.3),
   });
   audio.launch(k);
   last = k;
@@ -272,15 +300,21 @@ function fire(x, y, q) {
   $("count").textContent = Math.floor(points) + " / 8";
 
   if (points < full)
-    $("hint").textContent = repeated ? "Switch shells to charge faster" : "";
+    $("hint").textContent = mic
+      ? "Blow again · Tap mic to stop"
+      : repeated
+        ? "Switch shells to charge faster"
+        : "";
   if (points === full) $("show").hidden = true;
 
   if (k === 7) {
+    stopMic();
     escape = now + 0.95;
     mode = "rescue";
     finish = now + 3.6;
     $("hud").hidden = true;
   } else if (points === full) {
+    stopMic();
     eclipseSpeed = reduced.checked ? 2 : 1;
     eclipse = now + 2.35;
     mode = "eclipse";
@@ -312,7 +346,10 @@ names.forEach((n, k) => {
   b.innerHTML = glyph(k);
   b.title = n + " · " + (k + 1);
   b.setAttribute("aria-label", n);
-  b.onclick = () => select(k);
+  b.onclick = (event) => {
+    select(k);
+    if (event.detail) b.blur();
+  };
   $("bar").append(b);
 });
 $("marks").innerHTML = Array.from(
@@ -342,6 +379,62 @@ function clearDecorations() {
     }
   }
 }
+const breath = $("breath");
+let mic,
+  gate,
+  request = 0,
+  space = false;
+function stopMic() {
+  request++;
+  mic?.stop();
+  mic = null;
+  breath.style.removeProperty("--level");
+  breath.setAttribute("aria-pressed", "false");
+  breath.setAttribute("aria-label", "Enable microphone to blow a firework");
+  breath.title = "Enable microphone to blow a firework";
+  if (mode === "play" && points < full) $("hint").textContent = "";
+}
+breath.onclick = async () => {
+  if (breath.getAttribute("aria-pressed") === "true") {
+    stopMic();
+    return;
+  }
+  if (auto || mode !== "play") return;
+  begin();
+  const id = ++request;
+  breath.setAttribute("aria-pressed", "true");
+  breath.setAttribute("aria-label", "Turn microphone off");
+  breath.title = "Turn microphone off";
+  $("hint").textContent = "Allow microphone access to blow · Audio stays local";
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: false,
+        autoGainControl: false,
+      },
+    });
+    if (id !== request) {
+      stream.getTracks().forEach((track) => track.stop());
+      return;
+    }
+    mic = audio.microphone(stream);
+    gate = breathGate();
+    stream.getAudioTracks()[0].onended = () => {
+      if (id === request) stopMic();
+    };
+    $("hint").textContent = "Blow briefly to launch · Tap mic to stop";
+  } catch {
+    stream?.getTracks().forEach((track) => track.stop());
+    if (id === request) {
+      stopMic();
+      $("hint").textContent = "Mic unavailable · Tap the sky to launch";
+    }
+  }
+};
+window.addEventListener("pagehide", stopMic);
+
 function begin() {
   audio.unlock();
   mix();
@@ -363,6 +456,8 @@ $("home").onclick = $("again").onclick = () => location.reload();
 $("show").onclick = () => {
   if (mode !== "play") return;
   begin();
+  stopMic();
+  canvas.onpointercancel();
   auto = !auto;
   document.body.classList.toggle("showing", auto);
   $("show").querySelector("span").textContent = auto
@@ -385,6 +480,7 @@ prefs.onchange = () => {
   frames = 0;
 };
 function toggle() {
+  if (mic || breath.getAttribute("aria-pressed") === "true") stopMic();
   document.body.classList.toggle("clean");
 }
 
@@ -405,13 +501,34 @@ document.addEventListener(
   },
   true,
 );
+onkeyup = (e) => {
+  if (e.code !== "Space" || !space) return;
+  space = false;
+  if (held !== null && mode === "play" && !panel.open && !auto && now >= next)
+    fire(...aim, Math.min(1, now - held));
+  held = null;
+};
 onkeydown = (e) => {
-  if (e.key.toLowerCase() === "h") toggle();
+  if (
+    e.code === "Space" &&
+    !panel.open &&
+    !auto &&
+    mode === "play" &&
+    !e.target.closest("button,input,select")
+  ) {
+    e.preventDefault();
+    if (!e.repeat && held === null) {
+      begin();
+      space = true;
+      held = now;
+    }
+  }
+  if (!panel.open && e.key.toLowerCase() === "h") toggle();
   if (+e.key && !panel.open && !auto) select(+e.key - 1);
 };
 canvas.oncontextmenu = (e) => e.preventDefault();
 canvas.onpointerdown = (e) => {
-  if (mode !== "play" || auto) return;
+  if (mode !== "play" || auto || space) return;
   if (e.button !== 2) begin();
   canvas.setPointerCapture(e.pointerId);
   pointers.set(e.pointerId, e.clientX);
@@ -431,13 +548,14 @@ canvas.onpointermove = (e) => {
   } else aim = [e.clientX / innerWidth, e.clientY / innerHeight];
 };
 canvas.onpointerup = (e) => {
-  pointers.delete(e.pointerId);
+  if (!pointers.delete(e.pointerId)) return;
   if (held !== null && mode === "play" && now >= next)
     fire(...aim, Math.min(1, now - held));
   held = null;
   if (!pointers.size) orbit = false;
 };
 canvas.onpointercancel = () => {
+  space = false;
   pointers.clear();
   held = null;
   orbit = false;
@@ -445,6 +563,7 @@ canvas.onpointercancel = () => {
 window.addEventListener("blur", canvas.onpointercancel);
 document.addEventListener("visibilitychange", () => {
   prev = 0;
+  if (document.hidden) stopMic();
   audio.pause(document.hidden);
 });
 function frame(ms) {
@@ -502,6 +621,22 @@ function frame(ms) {
     2.88 + narrow * 0.86,
     20 - 3.5 * push + narrow * 10 + 18 * (Math.cos(angle) - 1),
   );
+  const manual = mode === "play" && !auto && !panel.open;
+  walker.walk(camera, dt, manual, reduced.checked, center);
+  walker.hold(
+    camera,
+    now,
+    choice,
+    held === null ? 0 : Math.min(1, now - held),
+    mode === "play" && !auto && !document.body.classList.contains("clean"),
+    reduced.checked,
+  );
+  if (mic && manual) {
+    const level = mic.level();
+    if (!reduced.checked)
+      breath.style.setProperty("--level", Math.min(12, level * 135) + "px");
+    if (held === null && now >= next && gate(level, dt)) fire(...aim, 0.94);
+  }
   // One distant gold shell lights the profile without awarding another marker.
   if (
     mode === "eclipse" &&
@@ -561,27 +696,41 @@ function frame(ms) {
       (1 + Math.min(1, now - held)) +
       ")";
   for (let i = shots.length - 1; i >= 0; i--) {
-    const { mesh, k, start, pos, size, award } = shots[i],
+    const { mesh, k, start, pos, size, award, flight } = shots[i],
       t = now - start;
     if (t > (pos ? 0.91 : 3.7)) {
       remove(mesh);
       shots.splice(i, 1);
       if (pos) {
+        flight.remove();
         burst(k, pos, size);
         if (award !== null) collect(pos, award);
       }
     } else if (pos) {
-      const buf = mesh.geometry.attributes.position;
+      const buf = mesh.geometry.attributes.position,
+        origin = flight.start;
+      // Accelerate away from the socket before the climb levels out.
+      const progress = (v) => v * v * (2 - v);
+      flight.update(progress(t / 0.91), pos);
+      mesh.material.size = 0.014 + 0.38 * t;
       for (let j = 0; j < buf.count; j++) {
-        const u = Math.max(0, (t - j * 0.00084) / 0.91),
-          r = (0.23 * j) / buf.count;
+        const v = Math.max(0, (t - j * 0.00084) / 0.91),
+          u = progress(v),
+          r = ((0.09 + 1.12 * u) * j) / buf.count;
         buf.setXYZ(
           j,
-          pos.x * u + r * (R() - 0.5),
-          1 + (pos.y - 1) * u + Math.sin(u * Math.PI) * 4,
-          pos.z * u + r * (R() - 0.5),
+          origin.x + (pos.x - origin.x) * u + r * (R() - 0.5),
+          origin.y +
+            (pos.y - origin.y) * u +
+            Math.sin(u * Math.PI) * 6 +
+            r * (R() - 0.5),
+          origin.z + (pos.z - origin.z) * u + r * (R() - 0.5),
         );
       }
+      mesh.geometry.setDrawRange(
+        0,
+        Math.min(buf.count, Math.ceil(t / 0.00084)),
+      );
       buf.needsUpdate = true;
     } else {
       mesh.material.uniforms.age.value = t;
