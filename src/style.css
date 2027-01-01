@@ -575,3 +575,27 @@ body.showing #movement {
     height: 66px;
   }
 }
+#scope {
+  stroke-linecap: butt;
+  display: none;
+  position: fixed;
+  pointer-events: none;
+  left: 50%;
+  height: auto;
+  overflow: visible;
+  transform: translate(-50%, -50%);
+  stroke: #ffe1a3;
+  filter: drop-shadow(0 1px 2px #030413);
+}
+#scope.active {
+  display: block;
+}
+#axes {
+  filter: drop-shadow(0 0 0.5px black);
+}
+body:has(#scope.active) :is(#walk, #selected, header) {
+  visibility: hidden;
+}
+body:has(#scope.active) #world {
+  cursor: crosshair;
+}

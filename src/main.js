@@ -108,6 +108,10 @@ let now = 0,
   orbit = false,
   yaw = 0;
 const moonHeight = 0.39;
+const sight = new T.Vector4(0.5, 1 - moonHeight, 1 - moonHeight, 0);
+const scope = $("scope");
+scope.style.top = moonHeight * 100 + "%";
+let dragStart = null;
 let eclipseSpeed = 1,
   finish = 0,
   eclipse = -1,
@@ -258,7 +262,7 @@ function fire(x, y, q) {
   const margin = Math.min(0.32, 0.24 / camera.aspect);
   const pos =
     k === 7
-      ? point(0.5, moonHeight)
+      ? point(sight.x, 1 - sight.y)
       : point(
           margin + T.MathUtils.clamp(x, 0, 1) * (1 - 2 * margin),
           0.267 + 0.215 * T.MathUtils.clamp(y, 0, 1) - 0.052 * q,
@@ -320,7 +324,7 @@ function fire(x, y, q) {
     mode = "eclipse";
     $("bar").parentElement.hidden = true;
     select(7);
-    $("hint").textContent = "Crown unlocked · Launch to rescue the moon";
+    $("hint").textContent = "Drag to aim · Release to fire the Crown";
   }
   next = now + (auto ? 3.4 : launchInterval);
 }
@@ -534,6 +538,7 @@ canvas.onpointerdown = (e) => {
   pointers.set(e.pointerId, e.clientX);
   orbit = e.button === 2 || pointers.size > 1;
   held = orbit ? null : now;
+  if (choice === 7 && !orbit) dragStart = [e.clientX, e.clientY];
   canvas.onpointermove(e);
 };
 let aim = [0.5, 0.35];
@@ -545,6 +550,24 @@ canvas.onpointermove = (e) => {
       0.195,
     );
     pointers.set(e.pointerId, e.clientX);
+  } else if (choice === 7 && dragStart && pointers.has(e.pointerId)) {
+    const range = Math.min(0.1, camera.aspect * 0.21);
+    sight.x =
+      0.5 +
+      T.MathUtils.clamp(
+        ((e.clientX - dragStart[0]) * 0.55) / innerHeight,
+        -range,
+        0.055,
+      ) /
+        camera.aspect;
+    sight.y =
+      1 -
+      moonHeight +
+      T.MathUtils.clamp(
+        ((dragStart[1] - e.clientY) * 0.55) / innerHeight,
+        -0.046,
+        0.055,
+      );
   } else aim = [e.clientX / innerWidth, e.clientY / innerHeight];
 };
 canvas.onpointerup = (e) => {
@@ -556,6 +579,7 @@ canvas.onpointerup = (e) => {
 };
 canvas.onpointercancel = () => {
   space = false;
+  dragStart = null;
   pointers.clear();
   held = null;
   orbit = false;
@@ -685,7 +709,20 @@ function frame(ms) {
     select(points === full ? 7 : (last + 1) % 7);
     fire(0.22 + 0.56 * R(), 0.55, 0.85);
   }
-  $("target").hidden = held === null;
+  const scoped =
+    manual && choice === 7 && !document.body.classList.contains("clean");
+  scope.classList.toggle("active", scoped);
+  sight.w = scoped ? Math.min(0.3, 0.42 * camera.aspect) : 0;
+  if (scoped) {
+    scope.style.width = 2 * sight.w * innerHeight + "px";
+    $("lock").style.strokeDashoffset =
+      held === null ? 1 : 1 - Math.min(1, now - held);
+    if (held === null) {
+      sight.x = 0.5;
+      sight.y = 1 - moonHeight;
+    }
+  }
+  $("target").hidden = held === null || scoped;
   if (held !== null)
     $("target").style.cssText =
       "left:" +
@@ -753,7 +790,7 @@ function frame(ms) {
   lightTown(shots, now, reduced.checked, quality, center);
   if (!reduced.checked) camera.rotation.z = kick * 0.006 * Math.sin(62 * now);
   else camera.rotation.z = 0;
-  paint(now, quality, kick, reduced.checked);
+  paint(now, quality, kick, reduced.checked, sight);
   requestAnimationFrame(frame);
 }
 $("loading").querySelector("progress").value = 80;
